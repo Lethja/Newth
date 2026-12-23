@@ -31,8 +31,7 @@ static char *startServer(HWND hwnd) {
 	char str[MAX_PATH], *err;
 	DWORD word;
 
-	err = platformIpStackInit();
-	if (err)
+	if ((err = platformIpStackInit()))
 		return err;
 
 	path = GetDlgItem(hwnd, EDT_ROOT_PATH);
@@ -42,8 +41,7 @@ static char *startServer(HWND hwnd) {
 	if (word == INVALID_FILE_ATTRIBUTES || !(word & FILE_ATTRIBUTE_DIRECTORY))
 		return "Root path specified is not a directory";
 
-	globalRootPath = malloc(strlen(str) + 1);
-	if (!globalRootPath)
+	if (!((globalRootPath = malloc(strlen(str) + 1))))
 		return "Couldn't allocate memory";
 
 	strcpy(globalRootPath, str);
@@ -71,9 +69,7 @@ static char *startServer(HWND hwnd) {
 	else
 		family = AF_INET;
 
-	serverListenSocket = platformServerStartup(family, str, &err);
-
-	if (!serverListenSocket) {
+	if (!((serverListenSocket = platformServerStartup(family, str, &err)))) {
 		free(globalRootPath), globalRootPath = NULL;
 		return err;
 	}
@@ -92,9 +88,7 @@ void forkServerProcess(HWND hwnd) {
 	eventSocketCloseSetCallback((void (*)(SOCKET *)) &noOp);
 	eventSocketAcceptSetCallback((void (*)(SOCKET *)) &noOp);
 
-	serverThread = CreateThread(NULL, 0, serverTickThread, NULL, 0, NULL);
-
-	if (!serverThread) {
+	if (!((serverThread = CreateThread(NULL, 0, serverTickThread, NULL, 0, NULL)))) {
 		MessageBox(hwnd, "Unable to create thread for Newth server routine", "Error", MB_ICONEXCLAMATION);
 		PostQuitMessage(0);
 	}
@@ -196,9 +190,7 @@ static void SetRootStartUpPath(HWND window) {
 
 	#pragma region Check For Argv Path Argument
 
-	path = getDirectoryPathArg();
-
-	if (path) {
+	if ((path = getDirectoryPathArg())) {
 		SetWindowText(GetDlgItem(window, EDT_ROOT_PATH), path);
 		free(path);
 		return;
@@ -208,8 +200,7 @@ static void SetRootStartUpPath(HWND window) {
 
 	#pragma region Modern System Function Call To Get Desktop Path
 
-	module = LoadLibrary("shell32.dll");
-	if (module) {
+	if ((module = LoadLibrary("shell32.dll"))) {
 		GetFolderPath FolderPathFunc = (GetFolderPath) GetProcAddress(module, FOLDER_FUNCTION);
 		if (FolderPathFunc) {
 			path = malloc(MAX_PATH);
@@ -230,8 +221,7 @@ static void SetRootStartUpPath(HWND window) {
 
 	#pragma region Fallback For DOS based Windows To Get Desktop Path
 
-	path = malloc(MAX_PATH);
-	if (path) {
+	if ((path = malloc(MAX_PATH))) {
 		GetWindowsDirectory(path, MAX_PATH);
 		/* TODO: Is this path name the same in all languages? */
 		strncat(path, "\\Desktop", MAX_PATH);
