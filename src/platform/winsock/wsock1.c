@@ -116,12 +116,14 @@ typedef struct _TCP_REQUEST_QUERY_INFORMATION_EX { /* NOLINT(bugprone-reserved-i
 typedef struct NIC {
 	ULONG index;
 	char *desc;
+	ULONG physaddrlen;
+	UCHAR physaddr[MAX_PHYSADDR_SIZE];
 } NIC;
 
 static NIC *networkInterfaces = NULL;
 static size_t networkInterfacesSize = 0;
 
-static void nicAdd(ULONG index, char *desc) {
+static void nicAdd(ULONG index, char *desc, const UCHAR *physaddr, ULONG physaddrlen) {
 	size_t i = networkInterfacesSize;
 	++networkInterfacesSize;
 	if (networkInterfacesSize) {
@@ -137,15 +139,28 @@ static void nicAdd(ULONG index, char *desc) {
 
 	networkInterfaces[i].desc = desc;
 	networkInterfaces[i].index = index;
+	if (physaddrlen > MAX_PHYSADDR_SIZE)
+		physaddrlen = MAX_PHYSADDR_SIZE;
+	networkInterfaces[i].physaddrlen = physaddrlen;
+	memcpy(networkInterfaces[i].physaddr, physaddr, physaddrlen);
 }
 
-static char *nicFind(ULONG index) {
+static NIC *nicFind(ULONG index) {
 	size_t i;
 	for (i = 0; i < networkInterfacesSize; ++i) {
 		if (networkInterfaces[i].index == index)
-			return networkInterfaces[i].desc;
+			return &networkInterfaces[i];
 	}
 	return NULL;
+}
+
+static size_t nicDescriptionCount(const char *desc) {
+	size_t i, count = 0;
+	for (i = 0; i < networkInterfacesSize; ++i) {
+		if (strcmp(networkInterfaces[i].desc, desc) == 0)
+			++count;
+	}
+	return count;
 }
 
 static void nicFree(void) {
@@ -281,13 +296,14 @@ wSock1GetAdapterInformation(void (arrayAdd)(AdapterAddressArray *, const char *,
 
 					/* print interface index and description */
 					*(ifEntry->if_descr + ifEntry->if_descrlen) = 0;
-					desc = malloc(ifEntry->if_descrlen);
+					desc = malloc(ifEntry->if_descrlen + 1);
 
 					if (!desc)
 						continue;
 
 					strncpy(desc, (char *) ifEntry->if_descr, ifEntry->if_descrlen);
-					nicAdd(ifEntry->if_index, desc);
+					desc[ifEntry->if_descrlen] = '\0';
+					nicAdd(ifEntry->if_index, desc, ifEntry->if_physaddr, ifEntry->if_physaddrlen);
 				}
 			}
 		}
@@ -350,11 +366,25 @@ wSock1GetAdapterInformation(void (arrayAdd)(AdapterAddressArray *, const char *,
 
 					/* Add ip address if interface is found */
 					for (j = 0; j < ifCount; j++) {
-						char *nicStr = nicFind(ipAddrEntry[j].iae_index);
+						NIC *nic = nicFind(ipAddrEntry[j].iae_index);
+						char *nicStr, nicName[256];
 						/* If the interface index was found then this adapter and IP address are valid matches */
-						if (nicStr) {
+						if (nic) {
 							char addrStr[INET_ADDRSTRLEN];
 							unsigned char *addr = (unsigned char *) &ipAddrEntry[j].iae_addr;
+							nicStr = nic->desc;
+							if (nicDescriptionCount(nicStr) > 1) {
+								if (nic->physaddrlen) {
+									int nameLength = sprintf(nicName, "%s (", nicStr);
+									ULONG k;
+									for (k = 0; k < nic->physaddrlen; ++k)
+										nameLength += sprintf(nicName + nameLength, "%s%02X", k ? ":" : "",
+										                      (unsigned int) nic->physaddr[k]);
+									sprintf(nicName + nameLength, ")");
+								} else
+									sprintf(nicName, "%s (%lu)", nicStr, ipAddrEntry[j].iae_index);
+								nicStr = nicName;
+							}
 							if (*addr != 127) { /* Not loop-back interface */
 								sprintf(addrStr, "%d.%d.%d.%d", addr[0], addr[1], addr[2], addr[3]);
 								arrayAdd(array, nicStr, 0, addrStr);
