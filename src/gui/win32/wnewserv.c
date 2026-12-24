@@ -89,6 +89,7 @@ void forkServerProcess(HWND hwnd) {
 	eventSocketAcceptSetCallback((void (*)(SOCKET *)) &noOp);
 
 	if (!((serverThread = CreateThread(NULL, 0, serverTickThread, NULL, 0, NULL)))) {
+		/* TODO: failing on Windows 95 here */
 		MessageBox(hwnd, "Unable to create thread for Newth server routine", "Error", MB_ICONEXCLAMATION);
 		PostQuitMessage(0);
 	}

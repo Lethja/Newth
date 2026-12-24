@@ -371,6 +371,7 @@ PlatformDir *platformDirOpen(char *path) {
 	PlatformDir *self = malloc(sizeof(PlatformDir));
 	size_t len;
 
+	/* TODO: failing on Windows 95 */
 	if (self && path) {
 		len = strlen(path);
 		if (len > 0 && len < FILENAME_MAX - 3) {
@@ -583,6 +584,9 @@ platformFileOpenModeConfigure(const char *fileMode, DWORD *desiredAccess, DWORD 
 PlatformFile platformFileOpen(const char *fileName, const char *fileMode) {
 	DWORD desiredAccess, shareMode, creationDisposition, flagsAndAttributes, openFlags;
 	HANDLE stream;
+
+	/* TODO: Failing on Windows 95 */
+
 	platformFileOpenModeConfigure(fileMode, &desiredAccess, &shareMode, &creationDisposition, &flagsAndAttributes,
 	                              &openFlags);
 	stream = CreateFile(fileName, desiredAccess, shareMode, NULL, creationDisposition, flagsAndAttributes, NULL);
