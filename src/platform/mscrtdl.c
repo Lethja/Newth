@@ -487,53 +487,53 @@ char platformDirEntryIsDirectory(PlatformDirEntry *entry, PlatformDir *self, Pla
 #pragma region File Functions
 
 int platformFileStat(const char *path, PlatformFileStat *stat) {
-    WIN32_FIND_DATA fd;
-    HANDLE hFind = FindFirstFile(path, &fd);
+	WIN32_FIND_DATA fd;
+	HANDLE hFind = FindFirstFile(path, &fd);
 
-    if (hFind != INVALID_HANDLE_VALUE) {
-	HANDLE handle;
+	if (hFind != INVALID_HANDLE_VALUE) {
+		HANDLE handle;
 
-        FindClose(hFind);
-        handle = CreateFile(
-            path,
-            0,
-            FILE_SHARE_READ | FILE_SHARE_WRITE,
-            NULL,
-            OPEN_EXISTING,
-            fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ? FILE_FLAG_BACKUP_SEMANTICS : 0,
-            NULL
-        );
+		FindClose(hFind);
+		handle = CreateFile(
+		         path,
+		         0,
+		         FILE_SHARE_READ | FILE_SHARE_WRITE,
+		         NULL,
+		         OPEN_EXISTING,
+		         fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ? FILE_FLAG_BACKUP_SEMANTICS : 0,
+		         NULL
+		         );
 
-        if (handle != INVALID_HANDLE_VALUE) {
-            LARGE_INTEGER li;
+		if (handle != INVALID_HANDLE_VALUE) {
+			LARGE_INTEGER li;
 
-            GetFileTime(handle, NULL, NULL, &stat->st_mtime);
-            CloseHandle(handle);
+			GetFileTime(handle, NULL, NULL, &stat->st_mtime);
+			CloseHandle(handle);
 
-            if (stat->st_mtime.dwHighDateTime == 0 &&
-                stat->st_mtime.dwLowDateTime == 0)
-                GetSystemTimeAsFileTime(&stat->st_mtime);
+			if (stat->st_mtime.dwHighDateTime == 0 &&
+			    stat->st_mtime.dwLowDateTime == 0)
+				GetSystemTimeAsFileTime(&stat->st_mtime);
 
-            li.LowPart  = fd.nFileSizeLow;
-            li.HighPart = fd.nFileSizeHigh;
-            stat->st_size = li.QuadPart;
+			li.LowPart  = fd.nFileSizeLow;
+			li.HighPart = fd.nFileSizeHigh;
+			stat->st_size = li.QuadPart;
 
-            stat->st_mode =
-                fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY
-                    ? FILE_ATTRIBUTE_DIRECTORY
-                    : FILE_ATTRIBUTE_NORMAL;
+			stat->st_mode =
+			fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY
+			? FILE_ATTRIBUTE_DIRECTORY
+			: FILE_ATTRIBUTE_NORMAL;
 
-            return 0;
-        } else if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-            stat->st_mode = FILE_ATTRIBUTE_DIRECTORY;
-            stat->st_size = 0;
-            GetSystemTimeAsFileTime(&stat->st_mtime);
-            return 0;
-        }
-    }
+			return 0;
+		} else if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+			stat->st_mode = FILE_ATTRIBUTE_DIRECTORY;
+			stat->st_size = 0;
+			GetSystemTimeAsFileTime(&stat->st_mtime);
+			return 0;
+		}
+	}
 
-    errno = GetLastError();
-    return 1;
+	errno = GetLastError();
+	return 1;
 }
 
 static void
