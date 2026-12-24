@@ -203,30 +203,30 @@ static void SetRootStartUpPath(HWND window) {
 	if ((module = LoadLibrary("shell32.dll"))) {
 		GetFolderPath FolderPathFunc = (GetFolderPath) GetProcAddress(module, FOLDER_FUNCTION);
 		if (FolderPathFunc) {
-			path = malloc(MAX_PATH);
-			if (path) {
-				FolderPathFunc(NULL, CSIDL_DESKTOP, NULL, 0, path);
-				if (path[0])
-					SetWindowText(GetDlgItem(window, EDT_ROOT_PATH), path);
+			char desktopPath[MAX_PATH];
+			HRESULT result;
 
-				free(path);
+			desktopPath[0] = '\0';
+			result = FolderPathFunc(NULL, CSIDL_DESKTOPDIRECTORY, NULL, 0, desktopPath);
+			if (SUCCEEDED(result) && desktopPath[0]) {
+				SetWindowText(GetDlgItem(window, EDT_ROOT_PATH), desktopPath);
+				FreeLibrary(module);
+				return;
 			}
-			FreeLibrary(module);
-			return;
 		}
 		FreeLibrary(module);
 	}
 
 	#pragma endregion
 
-	#pragma region Fallback For DOS based Windows To Get Desktop Path
+	#pragma region Fallback To Get Working Directory
 
-	if ((path = malloc(MAX_PATH))) {
-		GetWindowsDirectory(path, MAX_PATH);
-		/* TODO: Is this path name the same in all languages? */
-		strncat(path, "\\Desktop", MAX_PATH);
-		SetWindowText(GetDlgItem(window, EDT_ROOT_PATH), path);
-		free(path);
+	{
+		char workingDirectory[MAX_PATH];
+		DWORD length = GetCurrentDirectory(MAX_PATH, workingDirectory);
+
+		if (length && length < MAX_PATH)
+			SetWindowText(GetDlgItem(window, EDT_ROOT_PATH), workingDirectory);
 	}
 
 	#pragma endregion
