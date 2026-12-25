@@ -90,7 +90,14 @@ void forkServerProcess(HWND hwnd) {
 
 	if (!((serverThread = CreateThread(NULL, 0, serverTickThread, NULL, 0, NULL)))) {
 		/* TODO: failing on Windows 95 here */
-		MessageBox(hwnd, "Unable to create thread for Newth server routine", "Error", MB_ICONEXCLAMATION);
+		DWORD errorCode = GetLastError();
+		char errorMessage[512];
+
+		if (!FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, errorCode,
+				MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), errorMessage, sizeof(errorMessage), NULL))
+			wsprintf(errorMessage, "Windows error %lu (no system message available)", errorCode);
+
+		MessageBox(hwnd, errorMessage, "Unable to create thread for Newth server routine", MB_ICONEXCLAMATION);
 		PostQuitMessage(0);
 	}
 }
