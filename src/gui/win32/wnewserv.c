@@ -83,18 +83,19 @@ static char *startServer(HWND hwnd) {
 }
 
 void forkServerProcess(HWND hwnd) {
+	DWORD threadId; /* Unused, required to make CreateThread work on Windows 95 */
+
 	eventHttpRespondSetCallback((void (*)(eventHttpRespond *)) &noOp);
 	eventHttpFinishSetCallback((void (*)(eventHttpRespond *)) &noOp);
 	eventSocketCloseSetCallback((void (*)(SOCKET *)) &noOp);
 	eventSocketAcceptSetCallback((void (*)(SOCKET *)) &noOp);
 
-	if (!((serverThread = CreateThread(NULL, 0, serverTickThread, NULL, 0, NULL)))) {
-		/* TODO: failing on Windows 95 here */
+	if (!((serverThread = CreateThread(NULL, 0, serverTickThread, NULL, 0, &threadId)))) {
 		DWORD errorCode = GetLastError();
 		char errorMessage[512];
 
 		if (!FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, errorCode,
-				MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), errorMessage, sizeof(errorMessage), NULL))
+		                    MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), errorMessage, sizeof(errorMessage), NULL))
 			wsprintf(errorMessage, "Windows error %lu (no system message available)", errorCode);
 
 		MessageBox(hwnd, errorMessage, "Unable to create thread for Newth server routine", MB_ICONEXCLAMATION);
