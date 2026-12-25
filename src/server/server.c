@@ -20,7 +20,7 @@ char handleDir(SOCKET clientSocket, char *webPath, char *absolutePath, char type
 	HTTP_HEADER_CONNECTION_NO_REUSE_WRITE(&socketBuffer);
 	httpHeaderWriteDate(&socketBuffer);
 	httpHeaderWriteLastModified(&socketBuffer, st);
-	httpHeaderWriteContentType(&socketBuffer, "text/html", "");
+	httpHeaderWriteContentType(&socketBuffer, "text/html", NULL);
 	httpHeaderWriteChunkedEncoding(&socketBuffer);
 	httpHeaderWriteEnd(&socketBuffer);
 	eventHttpRespondInvoke(&socketBuffer.clientSocket, webPath, type, 200);

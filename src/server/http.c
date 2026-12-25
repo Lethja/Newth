@@ -277,9 +277,15 @@ void httpHeaderWriteLastModified(SendBuffer *socketBuffer, PlatformFileStat *st)
 }
 
 void httpHeaderWriteContentType(SendBuffer *socketBuffer, char *type, char *charSet) {
-	size_t len = strlen(type) + strlen(charSet) + strlen("Content-Type: ;" HTTP_EOL) + 1;
-	if (len < SB_DATA_SIZE)
-		sendBufferPrintf(socketBuffer, len, "Content-Type: %s; %s" HTTP_EOL, type, charSet);
+	size_t len = strlen("Content-Type: ;" HTTP_EOL) + strlen(type) + 1;
+	if (charSet) {
+		len += strlen(charSet);
+		if (len < SB_DATA_SIZE)
+			sendBufferPrintf(socketBuffer, len, "Content-Type: %s; %s" HTTP_EOL, type, charSet);
+	} else {
+		if (len < SB_DATA_SIZE)
+			sendBufferPrintf(socketBuffer, len, "Content-Type: %s;" HTTP_EOL, type);
+	}
 }
 
 char *httpHeaderGetResponse(short response) {
