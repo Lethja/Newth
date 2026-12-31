@@ -60,35 +60,49 @@ char *ioHttpRequestGenerateSend(const char *type, const char *path, const char *
 	return req;
 }
 
-char *ioHttpResponseHeaderFind(const char *headerFile, const char *header, char **variable) {
-	char *i, *s, *e;
-	if ((i = platformStringFindNeedle(headerFile, header))) {
-		if ((s = strchr(i, ':'))) {
-			if ((e = strchr(s, '\r'))) {
-				if (e[1] == '\n') {
-					size_t len;
-					char *r;
+const char *ioHttpResponseHeaderFind(const char *headerFile, const char *header, char **variable) {
+	const char *line, *end, *colon, *start, *finish;
+	size_t headerLength;
 
-					/* Skip any whitespace between ':' and value */
-					do
-						++s;
-					while (*s == ' ' || *s == '\0');
+	if (!variable)
+		return ErrHeaderNotAssigned;
+	*variable = NULL;
 
-					len = e - s;
-					r = malloc(len + 1);
-					if (r) {
-						strncpy(r, s, len);
-						r[len] = '\0';
-						*variable = r;
-						return NULL;
-					} else
-						return strerror(errno);
-				}
+	if (!headerFile || !header)
+		return ErrHeaderNotFound;
+
+	if (strncmp(header, HTTP_EOL, strlen(HTTP_EOL)) == 0)
+		header += strlen(HTTP_EOL);
+
+	headerLength = strlen(header);
+	line = headerFile;
+	while ((end = strstr(line, HTTP_EOL))) {
+		colon = memchr(line, ':', (size_t) (end - line));
+		if (colon && (size_t) (colon - line) == headerLength) {
+			size_t i;
+			for (i = 0; i < headerLength; ++i)
+				if (toupper((unsigned char) line[i]) != toupper((unsigned char) header[i]))
+					break;
+
+			if (i == headerLength) {
+				start = colon + 1, finish = end;
+				while (start < finish && (*start == ' ' || *start == '\t'))
+					++start;
+				while (finish > start && (finish[-1] == ' ' || finish[-1] == '\t'))
+					--finish;
+
+				if (!(*variable = malloc((size_t) (finish - start) + 1)))
+					return strerror(errno);
+
+				memcpy(*variable, start, (size_t) (finish - start));
+				(*variable)[finish - start] = '\0';
+				return NULL;
 			}
 		}
+		line = end + strlen(HTTP_EOL);
 	}
-	*variable = NULL;
-	return "Header not found";
+
+	return ErrHeaderNotFound;
 }
 
 char *ioHttpResponseHeaderEssential(const char *headerFile, char **scheme, char **response) {
@@ -107,7 +121,12 @@ char *ioHttpResponseHeaderEssential(const char *headerFile, char **scheme, char 
 
 	strncpy(s, headerFile, len);
 	if ((p = strchr(s, ' '))) {
-		*response = &p[1], p[0] = '\0', *scheme = s;
+		char *status = &p[1];
+		if (strlen(status) < 3 || !isdigit((unsigned char) status[0]) || !isdigit((unsigned char) status[1]) ||
+		    !isdigit((unsigned char) status[2]) || (status[3] && status[3] != ' '))
+			goto HttpGetEssentialResponse_Invalid;
+
+		*response = status, p[0] = '\0', *scheme = s;
 		return NULL;
 	}
 

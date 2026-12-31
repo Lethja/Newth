@@ -8,6 +8,7 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <time.h>
+#include <limits.h>
 
 #pragma region Static Helper Functions
 
@@ -340,53 +341,48 @@ static inline char *HtmlExtractNextLink(HttpSite *self, size_t *written) {
 /**
  * Get the content length header if applicable
  * @param header The header to search for content length of
- * @param length Out: The length of the http body of getting content length was successful
+ * @param headerResponse The response metadata to update with the parsed content length
  * @return NULL on success, user friendly error message otherwise
  */
-static inline char *HttpGetContentLength(const char *header, PlatformFileOffset *length) {
-	char *cd, *e = ioHttpResponseHeaderFind(header, "content-length", &cd);
+static inline const char *HttpGetContentLength(const char *header, HttpResponseHeader *headerResponse) {
+	const char *e;
+	char *value = NULL, *i;
+	PlatformFileOffset max = 0, length = 0;
+	size_t bits;
+
+	e = ioHttpResponseHeaderFind(header, "content-length", &value);
+	if (e == ErrHeaderNotFound)
+		return NULL;
 	if (e)
 		return e;
 
-	if (cd) {
-		PlatformFileOffset tmp = 0;
-		char *i = strchr(cd, '\r');
-		if (i)
-			i[0] = '\0';
+	for (bits = 1; bits < sizeof(PlatformFileOffset) * CHAR_BIT; ++bits)
+		max = max * 2 + 1;
 
-		i = cd, *length = 0;
-
-		while (*i != '\0' && !isdigit(*i))
-			++i;
-
-		while (*i != '\0') {
-			switch (*i) {
-				case '0':
-				case '1':
-				case '2':
-				case '3':
-				case '4':
-				case '5':
-				case '6':
-				case '7':
-				case '8':
-				case '9':
-					tmp *= 10, tmp += (*i - '0');
-					if (tmp > *length)
-						*length = tmp, ++i;
-					else {
-						free(cd);
-						return "Content-Length value caused buffer overflow";
-					}
-					break;
-				default:
-					free(cd);
-					return "Content-Length value contains non-digit character(s)";
-			}
-		}
-		free(cd);
+	if (!value[0]) {
+		free(value);
+		return ErrContentLengthValueContainsNonDigitCharacters;
 	}
 
+	for (i = value; *i; ++i) {
+		int digit;
+		if (!isdigit((unsigned char) *i)) {
+			free(value);
+			return ErrContentLengthValueContainsNonDigitCharacters;
+		}
+
+		digit = *i - '0';
+		if (length > (max - digit) / 10) {
+			free(value);
+			return ErrContentLengthValueCausedBufferOverflow;
+		}
+
+		length = length * 10 + digit;
+	}
+
+	free(value);
+	headerResponse->length = length;
+	headerResponse->hasLength = 1;
 	return NULL;
 }
 
@@ -395,27 +391,37 @@ static inline char *HttpGetContentLength(const char *header, PlatformFileOffset 
  * @param header The header response received from the remote
  * @param headerResponse The response header populated with whatever is found
  */
-static inline void HeadersPopulate(const char *header, HttpResponseHeader *headerResponse) {
-	char *v;
+static inline const char *HeadersPopulate(const char *header, HttpResponseHeader *headerResponse) {
+	const char *e;
+	char *v = NULL;
 
-	ioHttpResponseHeaderFind(header, "Transfer-Encoding", &v);
-	if (v) {
+	e = ioHttpResponseHeaderFind(header, "Transfer-Encoding", &v);
+	if (!e) {
 		if (platformStringFindWord(v, "Chunked"))
 			headerResponse->protocol |= HTTP_CHUCKED_MODE;
+		else {
+			free(v);
+			return "Unsupported HTTP transfer encoding";
+		}
 		free(v);
-	} else
-		HttpGetContentLength(header, &headerResponse->length);
+	} else if (e != ErrHeaderNotFound)
+		return e;
+	else if ((e = HttpGetContentLength(header, headerResponse)))
+		return e;
 
-	ioHttpResponseHeaderFind(header, "Last-Modified", &v);
-	if (v) {
+	e = ioHttpResponseHeaderFind(header, "Last-Modified", &v);
+	if (!e) {
 		if (!headerResponse->modifiedDate)
 			headerResponse->modifiedDate = calloc(1, sizeof(PlatformTimeStruct));
 
-		platformTimeGetFromHttpStr(v, headerResponse->modifiedDate), free(v);
-	}
+		if (headerResponse->modifiedDate)
+			platformTimeGetFromHttpStr(v, headerResponse->modifiedDate);
+		free(v);
+	} else if (e != ErrHeaderNotFound)
+		return e;
 
-	ioHttpResponseHeaderFind(header, "Content-Disposition", &v);
-	if (v) {
+	e = ioHttpResponseHeaderFind(header, "Content-Disposition", &v);
+	if (!e) {
 		char *p = platformStringFindNeedle(v, "attachment");
 		if (p) { /* Make sure "attachment" is not part of the filename */
 			char *f = platformStringFindNeedle(v, "filename");
@@ -456,7 +462,10 @@ static inline void HeadersPopulate(const char *header, HttpResponseHeader *heade
 			}
 		}
 		free(v);
-	}
+	} else if (e != ErrHeaderNotFound)
+		return e;
+
+	return NULL;
 }
 
 /**
@@ -469,7 +478,7 @@ static inline void HeadersCompute(HttpSite *self, HttpResponseHeader *headerResp
 	if (toupper(mode[0]) == 'G' && toupper(mode[1]) == 'E' && toupper(mode[2]) == 'T') {
 		if (headerResponse->protocol & HTTP_CHUCKED_MODE)
 			recvBufferSetLengthChunk(&self->socket);
-		else {
+		else if (headerResponse->hasLength) {
 			if (headerResponse->length == self->socket.len)
 				recvBufferSetLengthComplete(&self->socket);
 			else {
@@ -477,7 +486,8 @@ static inline void HeadersCompute(HttpSite *self, HttpResponseHeader *headerResp
 				recvBufferSetLengthKnown(&self->socket, headerResponse->length);
 				self->socket.length.known.escape = (PlatformFileOffset) self->socket.len;
 			}
-		}
+		} else
+			recvBufferSetLengthEof(&self->socket);
 	} else
 		recvBufferSetLengthComplete(&self->socket);
 }
@@ -691,7 +701,8 @@ const char *httpSiteSchemeDirectoryListingEntryStat(void *listing, void *entry, 
 	HttpSiteDirectoryListing *l = listing;
 	SiteFileMeta *e = entry;
 
-	char *entryPath, *request, *response;
+	char *entryPath, *request, *response, *scheme, *status;
+	const char *err;
 	HttpResponseHeader header;
 	UriDetails details;
 
@@ -713,16 +724,27 @@ const char *httpSiteSchemeDirectoryListingEntryStat(void *listing, void *entry, 
 	}
 
 	if ((recvBufferSend((RecvBuffer *) &l->site->socket, request, strlen(request), 0))) {
-		free(request);
+		free(request), free(entryPath);
 		return strerror(platformSocketGetLastError());
 	}
 
 	free(request);
-	if ((ioHttpResponseHeaderRead((RecvBuffer *) &l->site->socket, &response)))
+	if ((ioHttpResponseHeaderRead((RecvBuffer *) &l->site->socket, &response))) {
+		free(entryPath);
 		return strerror(platformSocketGetLastError());
+	}
+
+	if (ioHttpResponseHeaderEssential(response, &scheme, &status) || !HttpResponseOk(status)) {
+		free(response), free(scheme), free(entryPath);
+		return ErrServerReplyNotAcceptable;
+	}
 
 	memset(&header, 0, sizeof(HttpResponseHeader));
-	HeadersPopulate(response, &header), free(response);
+	if ((err = HeadersPopulate(response, &header))) {
+		free(response), free(scheme), free(entryPath), HeadersFree(&header);
+		return err;
+	}
+	free(response), free(scheme);
 
 	/* Assuming a HTTP path without a Content-Disposition filename isn't intended to be a downloadable file */
 	meta->type = header.fileName ? SITE_FILE_TYPE_FILE : SITE_FILE_TYPE_DIRECTORY;
@@ -747,6 +769,7 @@ const char *httpSiteSchemeDirectoryListingEntryStat(void *listing, void *entry, 
 void *httpSiteSchemeDirectoryListingOpen(HttpSite *self, char *path) {
 	size_t write = 0;
 	char *absPath, *header = NULL, *request, *response, *scheme, *file;
+	const char *err;
 	UriDetails details;
 	HttpResponseHeader headerResponse = {0};
 	HttpSiteDirectoryListing *directoryListing;
@@ -755,11 +778,13 @@ void *httpSiteSchemeDirectoryListingOpen(HttpSite *self, char *path) {
 		return NULL;
 
 	details = uriDetailsNewFrom(self->fullUri);
+	scheme = request = response = NULL;
 
-	if (!(absPath = uriPathAbsoluteAppend(details.path, path)))
+	if (!details.path || !(absPath = uriPathAbsoluteAppend(details.path, path)))
 		goto httpSiteOpenDirectoryListing_abort1;
 
-	scheme = NULL, GenerateHostHeader(&scheme, &details), GenerateConnectionHeader(&scheme);
+	if ((err = GenerateHostHeader(&scheme, &details)) || (err = GenerateConnectionHeader(&scheme)))
+		goto httpSiteOpenDirectoryListing_abort3;
 
 	if (!(request = ioHttpRequestGenerateGet(absPath, scheme)))
 		goto httpSiteOpenDirectoryListing_abort3;
@@ -775,11 +800,12 @@ void *httpSiteSchemeDirectoryListingOpen(HttpSite *self, char *path) {
 	if (ioHttpResponseHeaderRead(&self->socket, &header))
 		goto httpSiteOpenDirectoryListing_abort3;
 
-	if (ioHttpResponseHeaderEssential(header, &scheme, &response) ||
-	    !(HttpResponseOk(response) || !HttpResponseIsDir(header)))
+	if (ioHttpResponseHeaderEssential(header, &scheme, &response) || !HttpResponseOk(response))
 		goto httpSiteOpenDirectoryListing_abort3;
 
-	HeadersPopulate(header, &headerResponse);
+	if ((err = HeadersPopulate(header, &headerResponse)))
+		goto httpSiteOpenDirectoryListing_abort3;
+
 	HeadersCompute(self, &headerResponse, "GET");
 	HeadersFree(&headerResponse);
 
@@ -844,6 +870,7 @@ void *httpSiteSchemeDirectoryListingOpen(HttpSite *self, char *path) {
 	return directoryListing;
 
 httpSiteOpenDirectoryListing_abort3:
+	HeadersFree(&headerResponse);
 	if (scheme)
 		free(scheme);
 
@@ -894,11 +921,15 @@ void httpSiteSchemeFileClose(HttpSite *self) {
 }
 
 int httpSiteSchemeFileAtEnd(HttpSite *self) {
-	if (self->socket.options & RECV_BUFFER_DATA_LENGTH_UNKNOWN)
+	if (!(self->socket.options & (RECV_BUFFER_DATA_LENGTH_CHUNK | RECV_BUFFER_DATA_LENGTH_KNOWN |
+	                              RECV_BUFFER_DATA_LENGTH_COMPLETE | RECV_BUFFER_DATA_LENGTH_EOF)))
 		return -1;
 
 	if (self->socket.options & RECV_BUFFER_DATA_LENGTH_COMPLETE && !self->socket.len)
 		return 1;
+
+	if (self->socket.options & RECV_BUFFER_DATA_LENGTH_EOF)
+		return -1;
 
 	return 0;
 }
@@ -911,18 +942,18 @@ SOCK_BUF_TYPE httpSiteSchemeFileRead(HttpSite *self, char *buffer, SOCK_BUF_TYPE
 		const char *e;
 
 		/* Try get some more */
-		if ((e = recvBufferAppend(&self->socket, size - self->socket.len)) && e != ErrNoDataToBeRetrieved) {
-			if (e != ErrRequestCompleted)
-				return -1;
-		}
+		if ((e = recvBufferAppend(&self->socket, size - self->socket.len)) && e != ErrRequestCompleted)
+			return -1;
 
 		bufferSize = self->socket.len > (size_t) size ? size : self->socket.len;
 	} else
 		bufferSize = size;
 
 	/* Copy and ditch */
-	memcpy(buffer, self->socket.buffer, bufferSize);
-	recvBufferDitch(&self->socket, (PlatformFileOffset) bufferSize);
+	if (bufferSize) {
+		memcpy(buffer, self->socket.buffer, bufferSize);
+		recvBufferDitch(&self->socket, (PlatformFileOffset) bufferSize);
+	}
 
 	/* Bytes copied */
 	return bufferSize;
@@ -930,23 +961,27 @@ SOCK_BUF_TYPE httpSiteSchemeFileRead(HttpSite *self, char *buffer, SOCK_BUF_TYPE
 
 SiteFileMeta *httpSiteSchemeStatOpenMeta(HttpSite *self, const char *path) {
 	SiteFileMeta *meta;
+	const char *err;
 	UriDetails d = uriDetailsNewFrom(self->fullUri);
 	HttpResponseHeader headerResponse = {0};
-	char *resolvedPath, *request, *response, *scheme, *header;
+	char *resolvedPath = NULL, *request, *response, *scheme = NULL, *header;
 
 	if (!(meta = calloc(1, sizeof(SiteFileMeta))))
 		return NULL;
 
 	if (d.path) {
 		resolvedPath = uriPathAbsoluteAppend(d.path, path);
-		scheme = NULL, GenerateHostHeader(&scheme, &d);
+		if (!resolvedPath || (err = GenerateHostHeader(&scheme, &d)) ||
+		    (err = GenerateConnectionHeader(&scheme))) {
+			free(resolvedPath), free(scheme), uriDetailsFree(&d), free(meta);
+			return NULL;
+		}
 		uriDetailsFree(&d);
 	} else {
 		uriDetailsFree(&d), free(meta);
 		return NULL;
 	}
 
-	GenerateConnectionHeader(&scheme);
 	if (!(request = ioHttpRequestGenerateGet(resolvedPath, scheme))) {
 		free(resolvedPath), free(scheme), free(meta);
 		return NULL;
@@ -968,8 +1003,16 @@ SiteFileMeta *httpSiteSchemeStatOpenMeta(HttpSite *self, const char *path) {
 		free(header), free(resolvedPath), free(meta);
 		return NULL;
 	}
+	if (!HttpResponseOk(response)) {
+		free(header), free(scheme), free(resolvedPath), free(meta);
+		return NULL;
+	}
 
-	HeadersPopulate(header, &headerResponse);
+	if ((err = HeadersPopulate(header, &headerResponse))) {
+		free(header), free(scheme), free(resolvedPath), free(meta), HeadersFree(&headerResponse);
+		return NULL;
+	}
+
 	free(header), free(scheme);
 	HeadersCompute(self, &headerResponse, "HEAD");
 
@@ -1003,18 +1046,23 @@ const char *httpSiteSchemeFileOpenRead(HttpSite *self, const char *path, Platfor
 	const char *e;
 	UriDetails d = uriDetailsNewFrom(self->fullUri);
 	HttpResponseHeader headerResponse = {0};
-	char *resolvedPath, *request, *response, *scheme, *header;
+	char *resolvedPath = NULL, *request, *response, *scheme = NULL, *header;
 
 	if (d.path) {
 		resolvedPath = uriPathAbsoluteAppend(d.path, path);
-		scheme = NULL, GenerateHostHeader(&scheme, &d);
+		if (!resolvedPath) {
+			uriDetailsFree(&d);
+			return strerror(errno);
+		}
+		if ((e = GenerateHostHeader(&scheme, &d)) || (e = GenerateConnectionHeader(&scheme))) {
+			free(resolvedPath), free(scheme), uriDetailsFree(&d);
+			return e;
+		}
 		uriDetailsFree(&d);
 	} else {
 		uriDetailsFree(&d);
 		return ErrUriWasNotUnderstood;
 	}
-
-	GenerateConnectionHeader(&scheme);
 
 	/* TODO: byte range code when `if (start != -1 || end != -1)` is true */
 
@@ -1042,16 +1090,27 @@ const char *httpSiteSchemeFileOpenRead(HttpSite *self, const char *path, Platfor
 		free(header), free(resolvedPath);
 		return e;
 	}
+	if (!HttpResponseOk(response)) {
+		free(header), free(scheme), free(resolvedPath);
+		return ErrServerReplyNotAcceptable;
+	}
 
 	/* TCP stream is now an the beginning of the HTTP body */
-	HeadersPopulate(header, &headerResponse);
+	if ((e = HeadersPopulate(header, &headerResponse))) {
+		free(header), free(scheme), free(resolvedPath), HeadersFree(&headerResponse);
+		return e;
+	}
+
 	free(header), free(scheme);
 	HeadersCompute(self, &headerResponse, "GET");
 
 	if (self->file)
 		httpSiteSchemeFileClose(self);
 
-	self->file = malloc(sizeof(HttpSiteOpenFile));
+	if (!(self->file = malloc(sizeof(HttpSiteOpenFile)))) {
+		free(resolvedPath), HeadersFree(&headerResponse);
+		return strerror(errno);
+	}
 	self->file->fullUri = resolvedPath; /* TODO: Duplicate data from FileSiteMeta deprecate ? */
 	self->file->start = start;
 	self->file->end = end;

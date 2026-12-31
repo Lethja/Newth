@@ -8,7 +8,8 @@ enum RecvBufferOptions {
 	RECV_BUFFER_DATA_LENGTH_CHUNK = 1,
 	RECV_BUFFER_DATA_LENGTH_KNOWN = 2,
 	RECV_BUFFER_DATA_LENGTH_TOKEN = 4,
-	RECV_BUFFER_DATA_LENGTH_COMPLETE = 8
+	RECV_BUFFER_DATA_LENGTH_COMPLETE = 8,
+	RECV_BUFFER_DATA_LENGTH_EOF = 16
 };
 
 typedef struct RecvBufferLengthChunk {
@@ -239,6 +240,11 @@ void recvBufferSetLengthChunk(RecvBuffer *self);
  * @param self The buffer to set in chunk length mode
  */
 void recvBufferSetLengthComplete(RecvBuffer *self);
+
+/**
+ * @param self The buffer to set to read until the remote closes the connection
+ */
+void recvBufferSetLengthEof(RecvBuffer *self);
 
 /**
  * Set this buffer to receive a request where length of the data has been predetermined in bytes

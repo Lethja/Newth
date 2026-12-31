@@ -68,6 +68,8 @@ static inline char DataIncrement(RecvBuffer *self, size_t added) {
 		if (platformStringFindNeedleRaw(self->buffer, self->length.token.token, self->len,
 		                                strlen(self->length.token.token)))
 			goto DataIncrement_complete;
+	} else if (self->options & RECV_BUFFER_DATA_LENGTH_EOF) {
+		return 0;
 	} else { /* RECV_BUFFER_DATA_LENGTH_UNKNOWN */
 		self->length.unknown.escape += (PlatformFileOffset) added;
 		if (self->length.unknown.escape >= self->length.unknown.limit)
@@ -223,6 +225,14 @@ recvBufferAppend_tryAgain:
 						return strerror(platformSocketGetLastError());
 				}
 			case 0:
+				if (self->options & RECV_BUFFER_DATA_LENGTH_EOF) {
+					recvBufferSetLengthComplete(self);
+					if (i)
+						return NULL;
+
+					return ErrRequestCompleted;
+				}
+
 				if (i)
 					return NULL;
 
@@ -627,7 +637,7 @@ HttpChunkParseExistingBuffer_abort:
 
 void recvBufferSetLengthChunk(RecvBuffer *self) {
 	self->options &= ~(RECV_BUFFER_DATA_LENGTH_KNOWN | RECV_BUFFER_DATA_LENGTH_TOKEN |
-	                   RECV_BUFFER_DATA_LENGTH_COMPLETE);
+	                   RECV_BUFFER_DATA_LENGTH_COMPLETE | RECV_BUFFER_DATA_LENGTH_EOF);
 	self->options |= RECV_BUFFER_DATA_LENGTH_CHUNK;
 	if (self->buffer && self->len)
 		HttpChunkParseExistingBuffer(self);
@@ -636,28 +646,35 @@ void recvBufferSetLengthChunk(RecvBuffer *self) {
 }
 
 void recvBufferSetLengthComplete(RecvBuffer *self) {
-	self->options &= ~(RECV_BUFFER_DATA_LENGTH_KNOWN | RECV_BUFFER_DATA_LENGTH_TOKEN | RECV_BUFFER_DATA_LENGTH_CHUNK);
+	self->options &= ~(RECV_BUFFER_DATA_LENGTH_KNOWN | RECV_BUFFER_DATA_LENGTH_TOKEN | RECV_BUFFER_DATA_LENGTH_CHUNK |
+	                   RECV_BUFFER_DATA_LENGTH_EOF);
 	self->options |= RECV_BUFFER_DATA_LENGTH_COMPLETE;
 	/* Clear data */
 	self->length.chunk.total = 0, self->length.chunk.next = -1;
 }
 
+void recvBufferSetLengthEof(RecvBuffer *self) {
+	self->options &= ~(RECV_BUFFER_DATA_LENGTH_KNOWN | RECV_BUFFER_DATA_LENGTH_TOKEN | RECV_BUFFER_DATA_LENGTH_CHUNK |
+	                   RECV_BUFFER_DATA_LENGTH_COMPLETE);
+	self->options |= RECV_BUFFER_DATA_LENGTH_EOF;
+}
+
 void recvBufferSetLengthKnown(RecvBuffer *self, PlatformFileOffset length) {
 	self->options &= ~(RECV_BUFFER_DATA_LENGTH_CHUNK | RECV_BUFFER_DATA_LENGTH_TOKEN |
-	                   RECV_BUFFER_DATA_LENGTH_COMPLETE);
+	                   RECV_BUFFER_DATA_LENGTH_COMPLETE | RECV_BUFFER_DATA_LENGTH_EOF);
 	self->options |= RECV_BUFFER_DATA_LENGTH_KNOWN;
 	self->length.known.total = length, self->length.known.escape = 0;
 }
 
 void recvBufferSetLengthUnknown(RecvBuffer *self, size_t limit) {
 	self->options &= ~(RECV_BUFFER_DATA_LENGTH_CHUNK | RECV_BUFFER_DATA_LENGTH_KNOWN | RECV_BUFFER_DATA_LENGTH_TOKEN |
-	                   RECV_BUFFER_DATA_LENGTH_COMPLETE);
+	                   RECV_BUFFER_DATA_LENGTH_COMPLETE | RECV_BUFFER_DATA_LENGTH_EOF);
 	self->length.unknown.limit = (PlatformFileOffset) limit, self->length.unknown.escape = 0;
 }
 
 void recvBufferSetLengthToken(RecvBuffer *self, const char *token, size_t length) {
 	self->options &= ~(RECV_BUFFER_DATA_LENGTH_CHUNK | RECV_BUFFER_DATA_LENGTH_KNOWN |
-	                   RECV_BUFFER_DATA_LENGTH_COMPLETE);
+	                   RECV_BUFFER_DATA_LENGTH_COMPLETE | RECV_BUFFER_DATA_LENGTH_EOF);
 	self->options |= RECV_BUFFER_DATA_LENGTH_TOKEN;
 	self->length.token.token = token, self->length.token.length = (PlatformFileOffset) length;
 }

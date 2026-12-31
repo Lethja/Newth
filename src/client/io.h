@@ -14,6 +14,7 @@ typedef struct HttpResponseHeader {
 	 * @brief Content-Length field; of HTTP body
 	 */
 	PlatformFileOffset length;
+	char hasLength;
 	/**
 	 * @brief Content-Disposition field; filename if provided
 	 */
@@ -127,7 +128,7 @@ extern char *ioHttpResponseHeaderEssential(const char *headerFile, char **scheme
  * @return NULL on success, user friendly error message otherwise
  * @remark On success parameter 'variable' should be freed before leaving scope
  */
-extern char *ioHttpResponseHeaderFind(const char *headerFile, const char *header, char **variable);
+extern const char *ioHttpResponseHeaderFind(const char *headerFile, const char *header, char **variable);
 
 /**
  * Read http header from a socket, leave the socket stream at the start of the HTTP body if there is one
