@@ -8,6 +8,10 @@
 
 #define MAX_LISTEN 32
 
+int platformTerminalIsSmart(void) {
+	return isatty(fileno(stdout));
+}
+
 #pragma region Manual Interface Binding Compatibility
 
 #ifdef MANUAL_IFACE_LISTEN

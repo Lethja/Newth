@@ -1037,12 +1037,16 @@ int main(int argc, char **argv) {
 
 	platformConnectSignals(signalNoAction, NULL, NULL);
 
-	err = getenv("TERM");
-
-	if (err && strcmp(err, "dumb") != 0)
-		queueCallbackProgress = ProgressSmart, queueCallbackStateChange = StateSmart;
-	else
+	if (((err = getenv("TERM"))) && strcmp(err, "dumb") == 0)
 		queueCallbackProgress = ProgressDumb, queueCallbackStateChange = StateDumb;
+	else switch (platformTerminalIsSmart()) {
+			case 1:
+				queueCallbackProgress = ProgressSmart, queueCallbackStateChange = StateSmart;
+				break;
+			default:
+				queueCallbackProgress = ProgressDumb, queueCallbackStateChange = StateDumb;
+				break;
+		}
 
 	queueCallBackTotalSize = TotalSize;
 

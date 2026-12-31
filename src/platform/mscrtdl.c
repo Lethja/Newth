@@ -40,6 +40,16 @@ void (*wsIpv6)(void) = NULL;
 
 #endif /* PLATFORM_NET_ADAPTER */
 
+int platformTerminalIsSmart(void) {
+	HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
+	DWORD mode;
+
+	if (output == NULL || output == INVALID_HANDLE_VALUE)
+		return -1;
+
+	return GetConsoleMode(output, &mode) ? 1 : 0;
+}
+
 #pragma region Network Bind & Listen
 
 #ifdef PLATFORM_NET_LISTEN

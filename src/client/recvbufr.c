@@ -68,9 +68,9 @@ static inline char DataIncrement(RecvBuffer *self, size_t added) {
 		if (platformStringFindNeedleRaw(self->buffer, self->length.token.token, self->len,
 		                                strlen(self->length.token.token)))
 			goto DataIncrement_complete;
-	} else if (self->options & RECV_BUFFER_DATA_LENGTH_EOF) {
+	} else if (self->options & RECV_BUFFER_DATA_LENGTH_EOF)
 		return 0;
-	} else { /* RECV_BUFFER_DATA_LENGTH_UNKNOWN */
+	else { /* RECV_BUFFER_DATA_LENGTH_UNKNOWN */
 		self->length.unknown.escape += (PlatformFileOffset) added;
 		if (self->length.unknown.escape >= self->length.unknown.limit)
 			return 1;

@@ -184,6 +184,12 @@ char *platformExecRunWait(const char** args);
 #pragma endregion
 
 /**
+ * Determine whether standard output is connected to a terminal
+ * @return 1 when standard output is a terminal, 0 when it is not, or -1 when detection is unavailable
+ */
+int platformTerminalIsSmart(void);
+
+/**
  * Wrapper around reallocation that gracefully hands control back to the caller in the event of a failure
  * @param heap In-out: pointer to the allocation pointer
  * @param elementSize In: size of the elements being allocated

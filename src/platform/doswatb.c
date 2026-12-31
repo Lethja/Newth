@@ -8,9 +8,15 @@
 #include <limits.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#else
+#include <io.h>
 #endif
 
 #define MAX_LISTEN 2
+
+int platformTerminalIsSmart(void) {
+	return isatty(fileno(stdout));
+}
 
 char platformShouldExit(void) {
 	if (_bios_keybrd(1)) {
