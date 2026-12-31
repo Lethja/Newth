@@ -676,11 +676,12 @@ static void SiteHttpOpenFile(void **state) {
                        "Date: Thu, 1 Jan 1970 00:00:00 GMT" HTTP_EOL
                        "Length: 0" HTTP_EOL HTTP_EOL;
 
-    const char *headFile = "HTTP/1.1 200 OK" HTTP_EOL
+    const char *headFile = "HTTP/1.1 206 Partial Content" HTTP_EOL
                            "Content-Type: text/html; charset=ISO-8859-1" HTTP_EOL
                            "Last-Modified: Tue, 20 Jun 2023 10:22:33 GMT" HTTP_EOL
                            "Date: Thu, 1 Jan 1970 00:00:00 GMT" HTTP_EOL
-                           "Content-Length: 43" HTTP_EOL HTTP_EOL;
+                           "Content-Length: 43" HTTP_EOL
+                           "Content-Range: bytes 0-42/43" HTTP_EOL HTTP_EOL;
     Site site;
     SiteFileMeta *meta;
 
@@ -734,13 +735,14 @@ static void SiteHttpOpenFileRejectsError(void **state) {
 }
 
 /**
- * This test ensures that a response without Content-Length is read until the connection closes
+ * This test ensures that a full range without Content-Length gets its length from Content-Range
  */
-static void SiteHttpOpenFileUntilEof(void **state) {
+static void SiteHttpOpenFileFullRangeWithoutContentLength(void **state) {
     const char *head = "HTTP/1.1 200 OK" HTTP_EOL
                        "Content-Type: text/html" HTTP_EOL HTTP_EOL;
-    const char *response = "HTTP/1.1 200 OK" HTTP_EOL
-                           "Content-Disposition: attachment" HTTP_EOL HTTP_EOL "payload";
+    const char *response = "HTTP/1.1 206 Partial Content" HTTP_EOL
+                           "Content-Disposition: attachment" HTTP_EOL
+                           "Content-Range: bytes 0-6/*" HTTP_EOL HTTP_EOL "payload";
     Site site;
     char buffer[32] = {0};
 
@@ -767,9 +769,10 @@ static void SiteHttpOpenFileUntilEof(void **state) {
 static void SiteHttpOpenFileTruncatedContentLength(void **state) {
     const char *head = "HTTP/1.1 200 OK" HTTP_EOL
                        "Content-Type: text/html" HTTP_EOL HTTP_EOL;
-    const char *response = "HTTP/1.1 200 OK" HTTP_EOL
+    const char *response = "HTTP/1.1 206 Partial Content" HTTP_EOL
                            "Content-Disposition: attachment" HTTP_EOL
-                           "Content-Length: 9" HTTP_EOL HTTP_EOL "short";
+                           "Content-Length: 9" HTTP_EOL
+                           "Content-Range: bytes 0-8/9" HTTP_EOL HTTP_EOL "short";
     Site site;
     char buffer[32] = {0};
 
@@ -789,6 +792,94 @@ static void SiteHttpOpenFileTruncatedContentLength(void **state) {
 }
 
 /**
+ * This test ensures that a default HTTP read requests and validates the full byte range
+ */
+static void SiteHttpOpenFileFullRange(void **state) {
+    const char *head = "HTTP/1.1 200 OK" HTTP_EOL
+                       "Content-Type: text/html" HTTP_EOL HTTP_EOL;
+    const char *response = "HTTP/1.1 206 Partial Content" HTTP_EOL
+                           "Content-Disposition: attachment" HTTP_EOL
+                           "Content-Length: 7" HTTP_EOL
+                           "Content-Range: bytes 0-6/7" HTTP_EOL HTTP_EOL "payload";
+    Site site;
+    char buffer[32] = {0}, request[1024] = {0};
+
+    mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
+    assert_non_null(mockSendStream = tmpfile());
+    assert_non_null(mockReceiveStream = tmpfile());
+    assert_int_equal(fwrite(head, 1, strlen(head), mockReceiveStream), strlen(head)), rewind(mockReceiveStream);
+
+    assert_null(siteNew(&site, SITE_HTTP, "http://127.0.0.1"));
+    rewind(mockReceiveStream);
+    assert_int_equal(fwrite(response, 1, strlen(response), mockReceiveStream), strlen(response));
+    rewind(mockReceiveStream);
+
+    assert_null(siteFileOpenRead(&site, "file", -1, -1));
+    assert_int_equal(siteFileRead(&site, buffer, sizeof(buffer)), 7);
+    assert_string_equal(buffer, "payload");
+
+    rewind(mockSendStream);
+    assert_int_not_equal(fread(request, 1, sizeof(request) - 1, mockSendStream), 0);
+    assert_non_null(strstr(request, "Range: bytes=0-" HTTP_EOL));
+
+    siteFree(&site);
+    fclose(mockSendStream), mockSendStream = NULL;
+    fclose(mockReceiveStream), mockReceiveStream = NULL;
+}
+
+/**
+ * This test ensures that a full-range request rejects a response that does not cover the full file
+ */
+static void SiteHttpOpenFileFullRangeRejectsMismatchedContentRange(void **state) {
+    const char *head = "HTTP/1.1 200 OK" HTTP_EOL
+                       "Content-Type: text/html" HTTP_EOL HTTP_EOL;
+    const char *response = "HTTP/1.1 206 Partial Content" HTTP_EOL
+                           "Content-Disposition: attachment" HTTP_EOL
+                           "Content-Length: 7" HTTP_EOL
+                           "Content-Range: bytes 0-6/8" HTTP_EOL HTTP_EOL "payload";
+    Site site;
+
+    mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
+    assert_non_null(mockReceiveStream = tmpfile());
+    assert_int_equal(fwrite(head, 1, strlen(head), mockReceiveStream), strlen(head)), rewind(mockReceiveStream);
+
+    assert_null(siteNew(&site, SITE_HTTP, "http://127.0.0.1"));
+    rewind(mockReceiveStream);
+    assert_int_equal(fwrite(response, 1, strlen(response), mockReceiveStream), strlen(response));
+    rewind(mockReceiveStream);
+
+    assert_ptr_equal(siteFileOpenRead(&site, "file", -1, -1), ErrServerReplyNotAcceptable);
+    siteFree(&site);
+    fclose(mockReceiveStream), mockReceiveStream = NULL;
+}
+
+/**
+ * This test ensures that a full-range request rejects a server that ignores the Range header
+ */
+static void SiteHttpOpenFileFullRangeRequires206(void **state) {
+    const char *head = "HTTP/1.1 200 OK" HTTP_EOL
+                       "Content-Type: text/html" HTTP_EOL HTTP_EOL;
+    const char *response = "HTTP/1.1 200 OK" HTTP_EOL
+                           "Content-Disposition: attachment" HTTP_EOL
+                           "Content-Length: 7" HTTP_EOL
+                           "Content-Range: bytes 0-6/7" HTTP_EOL HTTP_EOL "payload";
+    Site site;
+
+    mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
+    assert_non_null(mockReceiveStream = tmpfile());
+    assert_int_equal(fwrite(head, 1, strlen(head), mockReceiveStream), strlen(head)), rewind(mockReceiveStream);
+
+    assert_null(siteNew(&site, SITE_HTTP, "http://127.0.0.1"));
+    rewind(mockReceiveStream);
+    assert_int_equal(fwrite(response, 1, strlen(response), mockReceiveStream), strlen(response));
+    rewind(mockReceiveStream);
+
+    assert_ptr_equal(siteFileOpenRead(&site, "file", -1, -1), ErrServerReplyNotAcceptable);
+    siteFree(&site);
+    fclose(mockReceiveStream), mockReceiveStream = NULL;
+}
+
+/**
  * This test parses a mockup of a HTTP file with content-disposition specified
  */
 static void SiteHttpOpenFileAttachment(void **state) {
@@ -797,12 +888,13 @@ static void SiteHttpOpenFileAttachment(void **state) {
                        "Date: Thu, 1 Jan 1970 00:00:00 GMT" HTTP_EOL
                        "Length: 0" HTTP_EOL HTTP_EOL;
 
-    const char *headFile = "HTTP/1.1 200 OK" HTTP_EOL
+    const char *headFile = "HTTP/1.1 206 Partial Content" HTTP_EOL
                            "Content-Type: text/html; charset=ISO-8859-1" HTTP_EOL
                            "Content-Disposition: attachment" HTTP_EOL
                            "Last-Modified: Tue, 20 Jun 2023 10:22:33 GMT" HTTP_EOL
                            "Date: Thu, 1 Jan 1970 00:00:00 GMT" HTTP_EOL
-                           "Content-Length: 43" HTTP_EOL HTTP_EOL;
+                           "Content-Length: 43" HTTP_EOL
+                           "Content-Range: bytes 0-42/43" HTTP_EOL HTTP_EOL;
     Site site;
     SiteFileMeta *meta;
 
@@ -840,12 +932,13 @@ static void SiteHttpOpenFileFileName(void **state) {
                        "Date: Thu, 1 Jan 1970 00:00:00 GMT" HTTP_EOL
                        "Length: 0" HTTP_EOL HTTP_EOL;
 
-    const char *headFile = "HTTP/1.1 200 OK" HTTP_EOL
+    const char *headFile = "HTTP/1.1 206 Partial Content" HTTP_EOL
                            "Content-Type: text/html; charset=ISO-8859-1" HTTP_EOL
                            "Content-Disposition: attachment; filename=\"bar\"" HTTP_EOL
                            "Last-Modified: Tue, 20 Jun 2023 10:22:33 GMT" HTTP_EOL
                            "Date: Thu, 1 Jan 1970 00:00:00 GMT" HTTP_EOL
-                           "Content-Length: 43" HTTP_EOL HTTP_EOL;
+                           "Content-Length: 43" HTTP_EOL
+                           "Content-Range: bytes 0-42/43" HTTP_EOL HTTP_EOL;
     Site site;
     SiteFileMeta *meta;
 
@@ -884,11 +977,12 @@ static void SiteHttpTransferToFile(void **state) {
                        "Date: Thu, 1 Jan 1970 00:00:00 GMT" HTTP_EOL
                        "Length: 0" HTTP_EOL HTTP_EOL;
 
-    const char *headFile = "HTTP/1.1 200 OK" HTTP_EOL
+    const char *headFile = "HTTP/1.1 206 Partial Content" HTTP_EOL
                            "Content-Type: text/html; charset=ISO-8859-1" HTTP_EOL
                            "Content-Disposition: attachment" HTTP_EOL
                            "Date: Thu, 1 Jan 1970 00:00:00 GMT" HTTP_EOL
-                           "Length: 43" HTTP_EOL HTTP_EOL;
+                           "Content-Length: 43" HTTP_EOL
+                           "Content-Range: bytes 0-42/43" HTTP_EOL HTTP_EOL;
     Site site1, site2;
 
     char *p0, *p1 = platformTempFilePath("nt_f1"), *p2 = platformTempFilePath("nt_f2");
@@ -935,11 +1029,11 @@ static void SiteHttpTransferClobberedRequests(void **state) {
                        "Date: Thu, 1 Jan 1970 00:00:00 GMT" HTTP_EOL
                        "Length: 0" HTTP_EOL HTTP_EOL;
 
-    const char *headFile = "HTTP/1.1 200 OK" HTTP_EOL
-                           "Content-Type: text/html; charset=ISO-8859-1" HTTP_EOL
+    const char *headFile = "HTTP/1.1 206 Partial Content" HTTP_EOL
                            "Content-Disposition: attachment" HTTP_EOL
                            "Date: Thu, 1 Jan 1970 00:00:00 GMT" HTTP_EOL
-                           "Length: 43" HTTP_EOL HTTP_EOL;
+                           "Content-Length: 43" HTTP_EOL
+                           "Content-Range: bytes 0-42/43" HTTP_EOL HTTP_EOL;
     Site site1, site2;
     FILE *test;
 
@@ -1013,8 +1107,11 @@ const struct CMUnitTest siteTest[] = {
     cmocka_unit_test(SiteHttpDirEntryNginx),
     cmocka_unit_test(SiteHttpOpenFile),
     cmocka_unit_test(SiteHttpOpenFileRejectsError),
-    cmocka_unit_test(SiteHttpOpenFileUntilEof),
+    cmocka_unit_test(SiteHttpOpenFileFullRangeWithoutContentLength),
     cmocka_unit_test(SiteHttpOpenFileTruncatedContentLength),
+    cmocka_unit_test(SiteHttpOpenFileFullRange),
+    cmocka_unit_test(SiteHttpOpenFileFullRangeRejectsMismatchedContentRange),
+    cmocka_unit_test(SiteHttpOpenFileFullRangeRequires206),
     cmocka_unit_test(SiteHttpOpenFileAttachment),
     cmocka_unit_test(SiteHttpOpenFileFileName),
     cmocka_unit_test(SiteHttpTransferClobberedRequests),

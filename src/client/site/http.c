@@ -387,6 +387,98 @@ static inline const char *HttpGetContentLength(const char *header, HttpResponseH
 }
 
 /**
+ * Parse an unsigned decimal HTTP range offset
+ * @param cursor In-Out: The current position in the header value
+ * @param offset Out: The parsed offset
+ * @return Non-zero if the value is valid, zero otherwise
+ */
+static inline char HttpContentRangeOffset(const char **cursor, PlatformFileOffset *offset) {
+	PlatformFileOffset max = 0, value = 0;
+	size_t bits;
+
+	for (bits = 1; bits < sizeof(PlatformFileOffset) * CHAR_BIT; ++bits)
+		max = max * 2 + 1;
+
+	if (!isdigit((unsigned char) **cursor))
+		return 0;
+
+	do {
+		int digit = **cursor - '0';
+		if (value > (max - digit) / 10)
+			return 0;
+
+		value = value * 10 + digit;
+		++*cursor;
+	} while (isdigit((unsigned char) **cursor));
+
+	*offset = value;
+	return 1;
+}
+
+/**
+ * Validate that a response describes the full byte range requested from offset zero
+ * @param header The response headers
+ * @param headerResponse The parsed response metadata
+ * @return NULL for a valid full-range response, user friendly error otherwise
+ */
+static inline const char *HttpValidateFullContentRange(const char *header, HttpResponseHeader *headerResponse) {
+	const char *e, *cursor;
+	char *value = NULL;
+	PlatformFileOffset start, end, total = 0, max = 0;
+	size_t bits;
+	char hasTotal;
+
+	e = ioHttpResponseHeaderFind(header, "Content-Range", &value);
+	if (e == ErrHeaderNotFound)
+		return ErrServerReplyNotAcceptable;
+	if (e)
+		return e;
+
+	if (strlen(value) < 6 || toupper((unsigned char) value[0]) != 'B' ||
+	    toupper((unsigned char) value[1]) != 'Y' || toupper((unsigned char) value[2]) != 'T' ||
+	    toupper((unsigned char) value[3]) != 'E' || toupper((unsigned char) value[4]) != 'S' || value[5] != ' ') {
+		free(value);
+		return ErrServerReplyNotAcceptable;
+	}
+
+	cursor = &value[6];
+	if (!HttpContentRangeOffset(&cursor, &start) || *cursor != '-') {
+		free(value);
+		return ErrServerReplyNotAcceptable;
+	}
+	++cursor;
+	if (!HttpContentRangeOffset(&cursor, &end) || *cursor != '/') {
+		free(value);
+		return ErrServerReplyNotAcceptable;
+	}
+	++cursor;
+
+	if (*cursor == '*')
+		hasTotal = 0, ++cursor;
+	else if (HttpContentRangeOffset(&cursor, &total))
+		hasTotal = 1;
+	else {
+		free(value);
+		return ErrServerReplyNotAcceptable;
+	}
+
+	for (bits = 1; bits < sizeof(PlatformFileOffset) * CHAR_BIT; ++bits)
+		max = max * 2 + 1;
+
+	if (*cursor || start != 0 || end == max || (hasTotal && (total == 0 || end + 1 != total)) ||
+	    (headerResponse->hasLength && headerResponse->length != end + 1)) {
+		free(value);
+		return ErrServerReplyNotAcceptable;
+	}
+
+	if (!headerResponse->hasLength && !(headerResponse->protocol & HTTP_CHUCKED_MODE))
+		headerResponse->length = end + 1, headerResponse->hasLength = 1;
+
+	free(value);
+	return NULL;
+}
+
+/**
  * Populate the header response with any and all found headers
  * @param header The header response received from the remote
  * @param headerResponse The response header populated with whatever is found
@@ -1047,6 +1139,7 @@ const char *httpSiteSchemeFileOpenRead(HttpSite *self, const char *path, Platfor
 	UriDetails d = uriDetailsNewFrom(self->fullUri);
 	HttpResponseHeader headerResponse = {0};
 	char *resolvedPath = NULL, *request, *response, *scheme = NULL, *header;
+	char fullRange = start == -1 && end == -1;
 
 	if (d.path) {
 		resolvedPath = uriPathAbsoluteAppend(d.path, path);
@@ -1064,7 +1157,11 @@ const char *httpSiteSchemeFileOpenRead(HttpSite *self, const char *path, Platfor
 		return ErrUriWasNotUnderstood;
 	}
 
-	/* TODO: byte range code when `if (start != -1 || end != -1)` is true */
+	/* TODO: honor explicitly requested start/end offsets. */
+	if (fullRange && (e = platformHeapStringAppend(&scheme, "Range: bytes=0-" HTTP_EOL))) {
+		free(resolvedPath), free(scheme);
+		return e;
+	}
 
 	if (!(request = ioHttpRequestGenerateGet(resolvedPath, scheme))) {
 		free(resolvedPath), free(scheme);
@@ -1090,13 +1187,18 @@ const char *httpSiteSchemeFileOpenRead(HttpSite *self, const char *path, Platfor
 		free(header), free(resolvedPath);
 		return e;
 	}
-	if (!HttpResponseOk(response)) {
+	if ((fullRange && (response[0] != '2' || response[1] != '0' || response[2] != '6')) ||
+	    (!fullRange && !HttpResponseOk(response))) {
 		free(header), free(scheme), free(resolvedPath);
 		return ErrServerReplyNotAcceptable;
 	}
 
 	/* TCP stream is now an the beginning of the HTTP body */
 	if ((e = HeadersPopulate(header, &headerResponse))) {
+		free(header), free(scheme), free(resolvedPath), HeadersFree(&headerResponse);
+		return e;
+	}
+	if (fullRange && (e = HttpValidateFullContentRange(header, &headerResponse))) {
 		free(header), free(scheme), free(resolvedPath), HeadersFree(&headerResponse);
 		return e;
 	}
