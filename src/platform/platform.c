@@ -60,12 +60,12 @@ void platformFindOrCreateAdapterIp(AdapterAddressArray *array, const char *adapt
 
 #ifdef PLATFORM_NET_LISTEN
 
-char platformBindPort(const SOCKET *listenSocket, struct sockaddr *socketAddress, char *port) {
+char platformBindPort(const SOCKET *listenSocket, struct sockaddr *socketAddress, const char *port) {
 #define PORT_SIZE_MAX 2048
 	size_t portSize = 0, i;
 	unsigned short portList[PORT_SIZE_MAX];
 	unsigned long out[2];
-	char *last = port;
+	const char *last = port;
 
 	while (*port != '\0') {
 		char portStr[6] = "";
@@ -143,14 +143,14 @@ char platformBindPort(const SOCKET *listenSocket, struct sockaddr *socketAddress
 #ifdef PLATFORM_SYS_ARGV
 
 char **platformArgvConvertString(const char *str) {
-	char **r = NULL, *a, *p, esc;
+	char **r, *a, *p, esc;
 	size_t s;
 
 	if (!str || str[0] == '\0')
 		return NULL;
 
 	s = strlen(str);
-	if (!(a = malloc(s + 1)))
+	if (!((a = malloc(s + 1))))
 		return NULL;
 
 	#pragma region Count amount of arguments, strip any excessive whitespace
@@ -161,7 +161,8 @@ char **platformArgvConvertString(const char *str) {
 			if (!esc) {
 				esc = *p, ++p;
 				continue;
-			} else if (esc == *p) {
+			}
+			if (esc == *p) {
 				esc = '\0', ++p;
 				continue;
 			}
@@ -187,7 +188,7 @@ char **platformArgvConvertString(const char *str) {
 	#pragma endregion
 
 	#pragma region Allocate a pointer array
-	if (!(r = malloc(sizeof(char *) * (s + 2)))) {
+	if (!((r = malloc(sizeof(char *) * (s + 2))))) {
 		free(a);
 		return NULL;
 	}
@@ -208,7 +209,8 @@ char **platformArgvConvertString(const char *str) {
 			if (!esc) {
 				esc = *p, memmove(p, &p[1], strlen(p));
 				continue;
-			} else if (esc == *p) {
+			}
+			if (esc == *p) {
 				esc = '\0', memmove(p, &p[1], strlen(p));
 				continue;
 			}
@@ -236,7 +238,7 @@ void platformArgvFree(char **argv) {
 	free(argv);
 }
 
-int platformArgvGetFlag(int argc, char **argv, char shortFlag, char *longFlag, char **optArg) {
+int platformArgvGetFlag(const int argc, char **argv, const char shortFlag, const char *longFlag, char **optArg) {
 	int i;
 	for (i = 1; i < argc; ++i) {
 		if (argv[i][0] == '-') {
@@ -279,8 +281,8 @@ int platformArgvGetFlag(int argc, char **argv, char shortFlag, char *longFlag, c
 
 #pragma endregion
 
-char platformHeapResize(void **heap, size_t elementSize, size_t elementNumber) {
-	size_t allocSize = elementSize * elementNumber;
+char platformHeapResize(void **heap, const size_t elementSize, const size_t elementNumber) {
+	const size_t allocSize = elementSize * elementNumber;
 	if (*heap && allocSize) {
 		void *test = realloc(*heap, allocSize);
 		if (test) {
@@ -292,10 +294,10 @@ char platformHeapResize(void **heap, size_t elementSize, size_t elementNumber) {
 }
 
 const char *platformHeapStringAppend(char **alloc, const char *append) {
-	size_t len2 = strlen(append);
+	const size_t len2 = strlen(append);
 
 	if (*alloc) {
-		size_t len1 = strlen(*alloc);
+		const size_t len1 = strlen(*alloc);
 		if (!platformHeapResize((void **) alloc, 1, len1 + len2 + 1))
 			strncat(*alloc, append, len2 + 1);
 		else
@@ -324,7 +326,7 @@ void platformMemoryStreamFree(FILE *stream) {
 	fclose(stream);
 }
 
-int platformMemoryStreamSeek(FILE *stream, long offset, int origin) {
+int platformMemoryStreamSeek(FILE *stream, const long offset, const int origin) {
 	return fseek(stream, offset, origin);
 }
 
@@ -336,13 +338,13 @@ char *platformStringFindNeedle(const char *haystack, const char *needle) {
 	return platformStringFindNeedleRaw(haystack, needle, strlen(haystack), strlen(needle));
 }
 
-char *platformStringFindNeedleRaw(const char *haystack, const char *needle, size_t haystackLen, size_t needleLen) {
+char *platformStringFindNeedleRaw(const char *haystack, const char *needle, size_t haystackLen, const size_t needleLen) {
 	size_t i, j;
 
 	if (haystackLen == 0 || needleLen == 0 || haystackLen < needleLen)
 		return NULL; /* A needle bigger then a haystack can't exist within it */
 
-	haystackLen = (haystackLen - needleLen) + 1; /* Don't bother checking where the needle won't fit */
+	haystackLen = haystackLen - needleLen + 1; /* Don't bother checking where the needle won't fit */
 	for (i = 0; i < haystackLen; ++i) {
 		if (toupper(haystack[i]) == toupper(needle[0])) {
 			size_t h;
@@ -364,7 +366,7 @@ char *platformStringFindWord(const char *haystack, const char *needle) {
 
 	if (r) {
 		unsigned char i;
-		t[0] = (char) (r == haystack ? '\0' : r[-1]), t[1] = r[strlen(needle)];
+		t[0] = r == haystack ? '\0' : r[-1], t[1] = r[strlen(needle)];
 
 		for (i = 0; i < 2; ++i) {
 			switch (t[i]) {
@@ -401,11 +403,11 @@ char *platformTempFilePath(const char *fileName) {
 	char *r;
 	size_t len;
 
-	if (!(tmp = platformTempDirectoryGet()))
+	if (!((tmp = platformTempDirectoryGet())))
 		return NULL;
 
 	len = strlen(tmp) + strlen(fileName) + 2;
-	if (!(r = malloc(len)))
+	if (!((r = malloc(len))))
 		return NULL;
 
 	platformPathCombine(r, tmp, fileName);

@@ -117,7 +117,7 @@ SOCKET platformAcceptConnection(SOCKET fromSocket);
  * @param port In: A string with all the potential ports in it
  * @return 0 on successful bind, otherwise error
  */
-char platformBindPort(const SOCKET *listenSocket, struct sockaddr *socketAddress, char *port);
+char platformBindPort(const SOCKET *listenSocket, struct sockaddr *socketAddress, const char *port);
 
 /**
  * Close any open sockets in the file descriptor
@@ -160,7 +160,7 @@ char **platformArgvConvertString(const char *str);
  * @param optArg Optional Out: The argument of the flag or NULL if there wasn't one, pass NULL to omit
  * @return The position of the flag in argv or 0 if the flag couldn't be found
  */
-int platformArgvGetFlag(int argc, char **argv, char shortFlag, char *longFlag, char **optArg);
+int platformArgvGetFlag(int argc, char **argv, char shortFlag, const char *longFlag, char **optArg);
 
 /**
  * Free a argv array made by platformArgvConvertString
