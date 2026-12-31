@@ -23,10 +23,10 @@
 
 #define QUEUE_PRINT "%s %s > %s\n"
 
-SiteArray siteArray = {0};
-QueueEntryArray *queueEntryArray = NULL;
+static SiteArray siteArray = {0};
+static QueueEntryArray *queueEntryArray = NULL;
 
-PlatformFileOffset total = 0;
+static PlatformFileOffset total = 0;
 
 #pragma region Static Helper Functions
 
@@ -200,7 +200,7 @@ static inline void PrintDirectoryFilesDosLike(Site *site, char *path) {
 	if (!path)
 		path = ".";
 
-	if (!(dir = siteDirectoryListingOpen(site, path)))
+	if (!((dir = siteDirectoryListingOpen(site, path))))
 		return;
 
 	details = uriDetailsNewFrom(siteWorkingDirectoryGet(site));
@@ -262,7 +262,7 @@ static inline void PrintDirectoryFilesUnixLike(Site *site, char *path) {
 	if (!path)
 		path = ".";
 
-	if (!(dir = siteDirectoryListingOpen(site, path)))
+	if (!((dir = siteDirectoryListingOpen(site, path))))
 		return;
 
 	putc(' ', stdout);
@@ -316,7 +316,7 @@ static inline const char *MountSite(const char *parameter) {
 
 	uriDetailsFree(&details);
 
-	if ((err = siteNew(&site, type, parameter)) || (err = siteArrayAdd(&siteArray, &site)))
+	if (((err = siteNew(&site, type, parameter))) || ((err = siteArrayAdd(&siteArray, &site))))
 		return err;
 
 	siteArrayActiveSet(&siteArray, &site);
@@ -325,7 +325,7 @@ static inline const char *MountSite(const char *parameter) {
 
 static inline void MountList(void) {
 	long a, b, i, len;
-	Site *sites = siteArrayPtr(&siteArray, &len);
+	const Site *sites = siteArrayPtr(&siteArray, &len);
 
 	if (!len)
 		siteArrayInit(&siteArray);
@@ -412,7 +412,7 @@ static inline void StateSmart(QueueEntry *entry) {
 	total = 0;
 }
 
-static inline void TotalSize(QueueEntry *entry, PlatformFileOffset size) {
+static inline void TotalSize(QueueEntry *entry, const PlatformFileOffset size) {
 	total = size;
 }
 
@@ -425,7 +425,7 @@ static inline void QueueClear(void) {
 		queueEntryArrayFree(&queueEntryArray);
 }
 
-static inline void QueueList(QueueEntryArray *entryArray, QueueEntryArray *maskArray, const char *noEntries) {
+static inline void QueueList(QueueEntryArray *entryArray, const QueueEntryArray *maskArray, const char *noEntries) {
 	unsigned long i;
 	int width;
 
@@ -441,10 +441,10 @@ static inline void QueueList(QueueEntryArray *entryArray, QueueEntryArray *maskA
 			char *src, *dst;
 			size_t j;
 
-			if (!(src = queueEntryGetUri(entry->sourceSite, entry->sourcePath)))
+			if (!((src = queueEntryGetUri(entry->sourceSite, entry->sourcePath))))
 				goto ListQueue_Loop1Error1;
 
-			if (!(dst = queueEntryGetUri(entry->destinationSite, entry->destinationPath)))
+			if (!((dst = queueEntryGetUri(entry->destinationSite, entry->destinationPath))))
 				goto ListQueue_Loop1Error2;
 
 			j = queueEntryArrayFindNth(entryArray, entry);
@@ -460,13 +460,13 @@ ListQueue_Loop1Error1:
 		}
 	} else {
 		for (i = 0; i < entryArray->len; ++i) {
-			QueueEntry *entry = &entryArray->entry[i];
+			const QueueEntry *entry = &entryArray->entry[i];
 			char *src, *dst;
 
-			if (!(src = queueEntryGetUri(entry->sourceSite, entry->sourcePath)))
+			if (!((src = queueEntryGetUri(entry->sourceSite, entry->sourcePath))))
 				goto ListQueue_Loop2Error1;
 
-			if (!(dst = queueEntryGetUri(entry->destinationSite, entry->destinationPath)))
+			if (!((dst = queueEntryGetUri(entry->destinationSite, entry->destinationPath))))
 				goto ListQueue_Loop2Error2;
 
 			printf(" %*ld: " QUEUE_PRINT, width, i, entry->state & QUEUE_TYPE_RECURSIVE ? "XCOPY" : "COPY", src, dst);
@@ -496,11 +496,11 @@ static inline void QueueStart(void) {
 		const char *e;
 		char *src, *dst;
 
-		if (!(src = queueEntryGetUri(queueEntryArray->entry[i].sourceSite, queueEntryArray->entry[i].sourcePath)))
+		if (!((src = queueEntryGetUri(queueEntryArray->entry[i].sourceSite, queueEntryArray->entry[i].sourcePath))))
 			continue;
 
-		if (!(dst = queueEntryGetUri(queueEntryArray->entry[i].destinationSite,
-		                             queueEntryArray->entry[i].destinationPath))) {
+		if (!((dst = queueEntryGetUri(queueEntryArray->entry[i].destinationSite,
+		                              queueEntryArray->entry[i].destinationPath)))) {
 			free(src);
 			continue;
 		}
@@ -525,11 +525,10 @@ static inline void QueueMirror(void) {
 		const char *e;
 		char *src, *dst;
 
-		if (!(src = queueEntryGetUri(queueEntryArray->entry[i].sourceSite, queueEntryArray->entry[i].sourcePath)))
+		if (!((src = queueEntryGetUri(queueEntryArray->entry[i].sourceSite, queueEntryArray->entry[i].sourcePath))))
 			continue;
 
-		if (!(dst = queueEntryGetUri(queueEntryArray->entry[i].destinationSite,
-		                             queueEntryArray->entry[i].destinationPath))) {
+		if (!((dst = queueEntryGetUri(queueEntryArray->entry[i].destinationSite, queueEntryArray->entry[i].destinationPath)))) {
 			free(src);
 			continue;
 		}
@@ -554,11 +553,11 @@ static inline void QueueUpdate(void) {
 		const char *e;
 		char *src, *dst;
 
-		if (!(src = queueEntryGetUri(queueEntryArray->entry[i].sourceSite, queueEntryArray->entry[i].sourcePath)))
+		if (!((src = queueEntryGetUri(queueEntryArray->entry[i].sourceSite, queueEntryArray->entry[i].sourcePath))))
 			continue;
 
-		if (!(dst = queueEntryGetUri(queueEntryArray->entry[i].destinationSite,
-		                             queueEntryArray->entry[i].destinationPath))) {
+		if (!((dst = queueEntryGetUri(queueEntryArray->entry[i].destinationSite,
+		                              queueEntryArray->entry[i].destinationPath)))) {
 			free(src);
 			continue;
 		}
@@ -646,7 +645,7 @@ static inline void ProcessCommand(char **args) {
 					case '!': /* Reverse direction */
 						l = siteArrayActiveGetWriteNth(&siteArray);
 
-						if (!(str = siteArrayActiveSetWriteNth(&siteArray, siteArrayActiveGetNth(&siteArray))))
+						if (!((str = siteArrayActiveSetWriteNth(&siteArray, siteArrayActiveGetNth(&siteArray)))))
 							siteArrayActiveSetNth(&siteArray, l);
 						else
 							puts(str);
@@ -683,11 +682,11 @@ static inline void ProcessCommand(char **args) {
 					clear_history();
 #endif
 					exit(0);
-				} else
-					goto processCommand_notFound;
+				}
+				goto processCommand_notFound;
 			case 'L':
 				if (toupper(args[0][1]) == 'S' && args[0][2] == '\0') {
-					Site *site = siteArrayActiveGet(&siteArray);
+					const Site *site = siteArrayActiveGet(&siteArray);
 					if (site)
 						PrintDirectoryFilesUnixLike(siteArrayActiveGet(&siteArray), NULL);
 					else
@@ -720,7 +719,7 @@ static inline void ProcessCommand(char **args) {
 				    toupper(args[0][4]) == 'N' && toupper(args[0][5]) == 'T' && args[0][6] == '\0') {
 					Site *site;
 
-					if (!(site = siteArrayActiveGet(&siteArray)))
+					if (!((site = siteArrayActiveGet(&siteArray))))
 						return;
 
 					siteFree(site), siteArrayRemove(&siteArray, site);
