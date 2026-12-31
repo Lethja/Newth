@@ -69,6 +69,21 @@ static void HttpHeaderFind(void **state) {
 }
 
 /**
+ * This test ensures HTTP header lookup matches complete field names and trims optional whitespace
+ */
+static void HttpHeaderFindFieldBoundary(void **state) {
+    const char *header = "HTTP/1.1 200 OK" HTTP_EOL
+                         "X-Content-Length: 17" HTTP_EOL
+                         "content-length: \t5150 \t" HTTP_EOL HTTP_EOL;
+    char *value = NULL;
+
+    assert_null(ioHttpResponseHeaderFind(header, "Content-Length", &value));
+    assert_non_null(value);
+    assert_string_equal(value, "5150");
+    free(value);
+}
+
+/**
  * This test checks ioHttpBodyChunkStrip can parse a chuck body
  */
 static void HttpChunk(void **state) {
@@ -272,6 +287,7 @@ static void QueueEntryFromUser(void **state) {
 
 const struct CMUnitTest queueTest[] = {
     cmocka_unit_test(HttpHeaderFind),
+    cmocka_unit_test(HttpHeaderFindFieldBoundary),
     cmocka_unit_test(HttpHeaderGetEssential),
     cmocka_unit_test(HttpChunk),
     cmocka_unit_test(HttpChunkLast),

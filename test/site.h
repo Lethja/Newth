@@ -710,6 +710,85 @@ static void SiteHttpOpenFile(void **state) {
 }
 
 /**
+ * This test ensures that a failed HTTP response is not treated as a downloaded file
+ */
+static void SiteHttpOpenFileRejectsError(void **state) {
+    const char *head = "HTTP/1.1 200 OK" HTTP_EOL
+                       "Content-Type: text/html" HTTP_EOL HTTP_EOL;
+    const char *notFound = "HTTP/1.1 404 Not Found" HTTP_EOL
+                           "Content-Length: 9" HTTP_EOL HTTP_EOL "not found";
+    Site site;
+
+    mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
+    assert_non_null(mockReceiveStream = tmpfile());
+    assert_int_equal(fwrite(head, 1, strlen(head), mockReceiveStream), strlen(head)), rewind(mockReceiveStream);
+
+    assert_null(siteNew(&site, SITE_HTTP, "http://127.0.0.1"));
+    rewind(mockReceiveStream);
+    assert_int_equal(fwrite(notFound, 1, strlen(notFound), mockReceiveStream), strlen(notFound));
+    rewind(mockReceiveStream);
+
+    assert_ptr_equal(siteFileOpenRead(&site, "missing", -1, -1), ErrServerReplyNotAcceptable);
+    siteFree(&site);
+    fclose(mockReceiveStream), mockReceiveStream = NULL;
+}
+
+/**
+ * This test ensures that a response without Content-Length is read until the connection closes
+ */
+static void SiteHttpOpenFileUntilEof(void **state) {
+    const char *head = "HTTP/1.1 200 OK" HTTP_EOL
+                       "Content-Type: text/html" HTTP_EOL HTTP_EOL;
+    const char *response = "HTTP/1.1 200 OK" HTTP_EOL
+                           "Content-Disposition: attachment" HTTP_EOL HTTP_EOL "payload";
+    Site site;
+    char buffer[32] = {0};
+
+    mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
+    assert_non_null(mockReceiveStream = tmpfile());
+    assert_int_equal(fwrite(head, 1, strlen(head), mockReceiveStream), strlen(head)), rewind(mockReceiveStream);
+
+    assert_null(siteNew(&site, SITE_HTTP, "http://127.0.0.1"));
+    rewind(mockReceiveStream);
+    assert_int_equal(fwrite(response, 1, strlen(response), mockReceiveStream), strlen(response));
+    rewind(mockReceiveStream);
+
+    assert_null(siteFileOpenRead(&site, "file", -1, -1));
+    assert_int_equal(siteFileRead(&site, buffer, sizeof(buffer)), 7);
+    assert_string_equal(buffer, "payload");
+    assert_int_equal(siteFileAtEnd(&site), 1);
+    siteFree(&site);
+    fclose(mockReceiveStream), mockReceiveStream = NULL;
+}
+
+/**
+ * This test ensures that a response closed before Content-Length is reached is reported as an error
+ */
+static void SiteHttpOpenFileTruncatedContentLength(void **state) {
+    const char *head = "HTTP/1.1 200 OK" HTTP_EOL
+                       "Content-Type: text/html" HTTP_EOL HTTP_EOL;
+    const char *response = "HTTP/1.1 200 OK" HTTP_EOL
+                           "Content-Disposition: attachment" HTTP_EOL
+                           "Content-Length: 9" HTTP_EOL HTTP_EOL "short";
+    Site site;
+    char buffer[32] = {0};
+
+    mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
+    assert_non_null(mockReceiveStream = tmpfile());
+    assert_int_equal(fwrite(head, 1, strlen(head), mockReceiveStream), strlen(head)), rewind(mockReceiveStream);
+
+    assert_null(siteNew(&site, SITE_HTTP, "http://127.0.0.1"));
+    rewind(mockReceiveStream);
+    assert_int_equal(fwrite(response, 1, strlen(response), mockReceiveStream), strlen(response));
+    rewind(mockReceiveStream);
+
+    assert_null(siteFileOpenRead(&site, "file", -1, -1));
+    assert_int_equal(siteFileRead(&site, buffer, sizeof(buffer)), -1);
+    siteFree(&site);
+    fclose(mockReceiveStream), mockReceiveStream = NULL;
+}
+
+/**
  * This test parses a mockup of a HTTP file with content-disposition specified
  */
 static void SiteHttpOpenFileAttachment(void **state) {
@@ -933,6 +1012,9 @@ const struct CMUnitTest siteTest[] = {
     cmocka_unit_test(SiteHttpDirEntryNewth),
     cmocka_unit_test(SiteHttpDirEntryNginx),
     cmocka_unit_test(SiteHttpOpenFile),
+    cmocka_unit_test(SiteHttpOpenFileRejectsError),
+    cmocka_unit_test(SiteHttpOpenFileUntilEof),
+    cmocka_unit_test(SiteHttpOpenFileTruncatedContentLength),
     cmocka_unit_test(SiteHttpOpenFileAttachment),
     cmocka_unit_test(SiteHttpOpenFileFileName),
     cmocka_unit_test(SiteHttpTransferClobberedRequests),
