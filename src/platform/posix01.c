@@ -12,6 +12,10 @@ int platformTerminalIsSmart(void) {
 	return isatty(fileno(stdout));
 }
 
+int platformTerminalIsInteractive(void) {
+	return isatty(fileno(stdin)) && isatty(fileno(stdout));
+}
+
 #pragma region Manual Interface Binding Compatibility
 
 #ifdef MANUAL_IFACE_LISTEN

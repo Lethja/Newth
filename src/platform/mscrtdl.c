@@ -50,6 +50,18 @@ int platformTerminalIsSmart(void) {
 	return GetConsoleMode(output, &mode) ? 1 : 0;
 }
 
+int platformTerminalIsInteractive(void) {
+	/* TODO: test on Windows 95 */
+	HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
+	HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
+	DWORD mode;
+
+	if (input == NULL || input == INVALID_HANDLE_VALUE || output == NULL || output == INVALID_HANDLE_VALUE)
+		return 0;
+
+	return GetConsoleMode(input, &mode) && GetConsoleMode(output, &mode);
+}
+
 #pragma region Network Bind & Listen
 
 #ifdef PLATFORM_NET_LISTEN

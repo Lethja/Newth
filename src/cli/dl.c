@@ -1050,10 +1050,8 @@ int main(int argc, char **argv) {
 
 	queueCallBackTotalSize = TotalSize;
 
-#ifndef _WIN32
 	/* Don't enter interactive mode unless a terminal is connected */
-	if (isatty(fileno(stdin)) && isatty(fileno(stdout)))
-#endif /* _WIN32 */
+	if (platformTerminalIsInteractive())
 		InteractiveMode();
 
 	return 0;

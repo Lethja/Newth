@@ -190,6 +190,12 @@ char *platformExecRunWait(const char** args);
 int platformTerminalIsSmart(void);
 
 /**
+ * Determine whether standard input and output are connected to terminals
+ * @return 1 when both standard streams are terminals, 0 otherwise
+ */
+int platformTerminalIsInteractive(void);
+
+/**
  * Wrapper around reallocation that gracefully hands control back to the caller in the event of a failure
  * @param heap In-out: pointer to the allocation pointer
  * @param elementSize In: size of the elements being allocated

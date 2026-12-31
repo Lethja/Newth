@@ -18,6 +18,10 @@ int platformTerminalIsSmart(void) {
 	return isatty(fileno(stdout));
 }
 
+int platformTerminalIsInteractive(void) {
+	return isatty(fileno(stdin)) && isatty(fileno(stdout));
+}
+
 char platformShouldExit(void) {
 	if (_bios_keybrd(1)) {
 		unsigned short key = _bios_keybrd(0);
