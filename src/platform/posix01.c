@@ -135,7 +135,7 @@ void platformPathCombine(char *output, const char *path1, const char *path2) {
 
 #ifdef PLATFORM_NET_LISTEN
 
-int platformAcceptConnection(int fromSocket) {
+int platformAcceptConnection(const int fromSocket) {
 	const char blocking = 0;
 	socklen_t addressSize = sizeof(struct sockaddr_in);
 	int clientSocket;
@@ -150,7 +150,8 @@ int platformAcceptConnection(int fromSocket) {
 }
 
 void platformCloseBindSockets(const SOCKET *sockets) {
-	SOCKET i, max = sockets[0];
+	SOCKET i;
+	const SOCKET max = sockets[0];
 
 	for (i = 1; i <= max; ++i) {
 		eventSocketCloseInvoke(&i);
@@ -168,8 +169,7 @@ SOCKET *platformServerStartup(sa_family_t family, char *ports, char **err) {
 	return NULL;
 #else
 	SOCKET listenSocket;
-	struct sockaddr_storage serverAddress;
-	memset(&serverAddress, 0, sizeof(struct sockaddr_storage));
+	struct sockaddr_storage serverAddress = {0};
 
 	switch (family) {
 		default:
@@ -187,7 +187,7 @@ SOCKET *platformServerStartup(sa_family_t family, char *ports, char **err) {
 		case AF_INET6:
 		case AF_UNSPEC: {
 			struct sockaddr_in6 *sock = (struct sockaddr_in6 *) &serverAddress;
-			size_t v6Only = family == AF_INET6;
+			const size_t v6Only = family == AF_INET6;
 			if ((listenSocket = socket(AF_INET6, SOCK_STREAM, 0)) < 0) {
 				*err = "Unable to acquire IPV6 socket from system";
 				return NULL;
@@ -205,7 +205,7 @@ SOCKET *platformServerStartup(sa_family_t family, char *ports, char **err) {
 		return NULL;
 	}
 
-	if ((listen(listenSocket, MAX_LISTEN)) < 0) {
+	if (listen(listenSocket, MAX_LISTEN) < 0) {
 		*err = "Unable to listen to assigned socket";
 		return NULL;
 	}
@@ -214,9 +214,9 @@ SOCKET *platformServerStartup(sa_family_t family, char *ports, char **err) {
 	if (r) {
 		r[0] = 1, r[1] = listenSocket;
 		return r;
-	} else
-		*err = strerror(errno);
+	}
 
+	*err = strerror(errno);
 	return NULL;
 #endif
 }
@@ -239,12 +239,12 @@ void platformConnectSignals(void(*noAction)(int), void(*shutdownCrash)(int), voi
 void platformGetIpString(struct sockaddr *addr, char ipStr[INET6_ADDRSTRLEN], sa_family_t *family) {
 	*family = addr->sa_family;
 	if (addr->sa_family == AF_INET) {
-		struct sockaddr_in *s4 = (struct sockaddr_in *) addr;
-		char *ip = inet_ntoa(s4->sin_addr);
+		const struct sockaddr_in *s4 = (struct sockaddr_in *) addr;
+		const char *ip = inet_ntoa(s4->sin_addr);
 		strcpy(ipStr, ip);
 	} else if (addr->sa_family == AF_INET6) {
 		const char ipv4[8] = "::ffff:";
-		struct sockaddr_in6 *s6 = (struct sockaddr_in6 *) addr;
+		const struct sockaddr_in6 *s6 = (struct sockaddr_in6 *) addr;
 		inet_ntop(s6->sin6_family, &s6->sin6_addr, ipStr, INET6_ADDRSTRLEN);
 		if (strncmp(ipStr, ipv4, sizeof(ipv4) - 1) == 0) {
 			memmove(ipStr, &ipStr[7], INET_ADDRSTRLEN);
@@ -256,15 +256,18 @@ void platformGetIpString(struct sockaddr *addr, char ipStr[INET6_ADDRSTRLEN], sa
 }
 
 unsigned short platformGetPort(struct sockaddr *addr) {
-	if (addr->sa_family == AF_INET) {
-		struct sockaddr_in *s4 = (struct sockaddr_in *) addr;
-		return ntohs(s4->sin_port);
-	} else if (addr->sa_family == AF_INET6) {
-		struct sockaddr_in *s6 = (struct sockaddr_in *) addr;
-		return ntohs(s6->sin_port);
+	switch (addr->sa_family) {
+		case AF_INET: {
+			const struct sockaddr_in *s4 = (struct sockaddr_in *) addr;
+			return ntohs(s4->sin_port);
+		}
+		case AF_INET6: {
+			const struct sockaddr_in *s6 = (struct sockaddr_in *) addr;
+			return ntohs(s6->sin_port);
+		}
+		default:
+			return 0;
 	}
-
-	return 0;
 }
 
 #pragma region Network Adapter Discovery
@@ -320,7 +323,7 @@ char *platformExecRunWait(const char **args) {
 	pid = fork();
 
 	switch (pid) {
-		case -1: /* Oh no it's a forking error! */
+		case -1: /* It's a forking error! */
 			return strerror(errno);
 		case 0: /* Child */
 			execvp(args[0], (char *const *) args);
@@ -335,7 +338,7 @@ char *platformExecRunWait(const char **args) {
 
 #endif
 
-char *platformRealPath(char *path) {
+char *platformRealPath(const char *path) {
 	return realpath(path, NULL);
 }
 
@@ -356,8 +359,8 @@ int platformOfficiallySupportsIpv6(void) {
 	return 0;
 }
 
-void platformGetTime(void *clock, char *time) {
-	struct tm *timeInfo = gmtime(clock);
+void platformGetTime(const void *clock, char *time) {
+	const struct tm *timeInfo = gmtime(clock);
 	strftime(time, 30, "%a, %d %b %Y %H:%M:%S GMT", timeInfo);
 }
 
@@ -367,8 +370,8 @@ void platformGetCurrentTime(char *timeStr) {
 	platformGetTime(&rawTime, timeStr);
 }
 
-char platformGetTimeStruct(void *clock, PlatformTimeStruct *timeStructure) {
-	PlatformTimeStruct *tm = gmtime(clock);
+char platformGetTimeStruct(const void *clock, PlatformTimeStruct *timeStructure) {
+	const PlatformTimeStruct *tm = gmtime(clock);
 
 	if (tm) {
 		memcpy(timeStructure, tm, sizeof(PlatformTimeStruct));
@@ -377,23 +380,23 @@ char platformGetTimeStruct(void *clock, PlatformTimeStruct *timeStructure) {
 	return 1;
 }
 
-void platformTimeStructToStr(PlatformTimeStruct *time, char *str) {
+void platformTimeStructToStr(const PlatformTimeStruct *time, char *str) {
 	strftime(str, 30, "%a, %d %b %Y %H:%M:%S GMT", time);
 }
 
-int platformTimeStructCompare(PlatformTimeStruct *t1, PlatformTimeStruct *t2) {
+int platformTimeStructCompare(const PlatformTimeStruct *t1, const PlatformTimeStruct *t2) {
 	int x;
 
 	if (t1->tm_year < t2->tm_year) return 1;
 	if (t1->tm_year > t2->tm_year) return -1;
 
-	x = ((t1->tm_mon * 31) + t1->tm_mday) - ((t2->tm_mon * 31) + t2->tm_mday);
+	x = t1->tm_mon * 31 + t1->tm_mday - (t2->tm_mon * 31 + t2->tm_mday);
 
 	if (x < 0) return 1;
 	if (x > 0) return -1;
 
-	x = ((t1->tm_hour * 3600) + (t1->tm_min * 60) + t1->tm_sec) -
-	    ((t2->tm_hour * 3600) + (t2->tm_min * 60) + t2->tm_sec);
+	x = t1->tm_hour * 3600 + t1->tm_min * 60 + t1->tm_sec -
+	    (t2->tm_hour * 3600 + t2->tm_min * 60 + t2->tm_sec);
 
 	if (x < 0) return 1;
 	if (x > 0) return -1;
@@ -463,19 +466,19 @@ char platformTimeGetFromHttpStr(const char *str, PlatformTimeStruct *time) {
 	return 1;
 }
 
-PlatformDir *platformDirOpen(char *path) {
+PlatformDir *platformDirOpen(const char *path) {
 	PlatformDir *self;
 	DIR *d = opendir(path);
 
 	if (!d)
 		return NULL;
 
-	if (!(self = malloc(sizeof(PlatformDir)))) {
+	if (!((self = malloc(sizeof(PlatformDir))))) {
 		closedir(d);
 		return NULL;
 	}
 
-	if (!(self->path = malloc(strlen(path) + 1))) {
+	if (!((self->path = malloc(strlen(path) + 1)))) {
 		closedir(d);
 		free(self);
 		return NULL;
@@ -492,21 +495,21 @@ void platformDirClose(PlatformDir *self) {
 	free(self);
 }
 
-int platformFileAtEnd(PlatformFile stream) {
+int platformFileAtEnd(const PlatformFile stream) { /* NOLINT(*-misplaced-const) */
 	return feof(stream);
 }
 
-const char *platformDirPath(PlatformDir *self) {
+const char *platformDirPath(const PlatformDir *self) {
 	return self->path;
 }
 
-PlatformDirEntry *platformDirRead(PlatformDir *self) {
+PlatformDirEntry *platformDirRead(const PlatformDir *self) {
 	return readdir(self->dir);
 }
 
-const char *platformDirEntryGetName(PlatformDirEntry *entry, size_t *length) {
-	struct dirent *d = entry;
-	char *r = d->d_name;
+const char *platformDirEntryGetName(const PlatformDirEntry *entry, size_t *length) {
+	const struct dirent *d = entry;
+	const char *r = d->d_name;
 
 	if (length)
 		*length = strlen(r);
@@ -514,13 +517,13 @@ const char *platformDirEntryGetName(PlatformDirEntry *entry, size_t *length) {
 	return r;
 }
 
-char platformDirEntryGetStats(PlatformDirEntry *entry, PlatformDir *dirP, PlatformFileStat *st) {
-	PlatformDir *dir = dirP;
+char platformDirEntryGetStats(const PlatformDirEntry *entry, PlatformDir *self, PlatformFileStat *st) {
+	PlatformDir *dir = self;
 	size_t nLen;
 	const char *name = platformDirEntryGetName(entry, &nLen);
 	char *entryPath;
 
-	if (!name || !(entryPath = malloc(strlen(dir->path) + nLen + 2))) {
+	if (!name || !((entryPath = malloc(strlen(dir->path) + nLen + 2)))) {
 		free(dir);
 		return 0;
 	}
@@ -537,17 +540,17 @@ char platformDirEntryGetStats(PlatformDirEntry *entry, PlatformDir *dirP, Platfo
 	return 1;
 }
 
-char platformDirEntryIsHidden(PlatformDirEntry *entry) {
-	struct dirent *d = entry;
+char platformDirEntryIsHidden(const PlatformDirEntry *entry) {
+	const struct dirent *d = entry;
 	return d->d_name[0] == '.' ? 1 : 0;
 }
 
 #pragma clang diagnostic push
 #pragma ide diagnostic ignored "UnusedParameter"
 
-char platformDirEntryIsDirectory(PlatformDirEntry *entry, PlatformDir *dir, PlatformFileStat **st) {
+char platformDirEntryIsDirectory(const PlatformDirEntry *entry, PlatformDir *self, PlatformFileStat **st) {
 #pragma clang diagnostic pop
-	struct dirent *d = entry;
+	const struct dirent *d = entry;
 	struct stat *s;
 
 #ifdef _DIRENT_HAVE_D_TYPE
@@ -560,9 +563,11 @@ char platformDirEntryIsDirectory(PlatformDirEntry *entry, PlatformDir *dir, Plat
 	if (st) {
 		s = *st;
 		return S_ISDIR(s->st_mode);
-	} else if ((s = malloc(sizeof(struct stat)))) {
-		if (platformDirEntryGetStats(entry, dir, s)) {
-			char mode = S_ISDIR(s->st_mode);
+	}
+
+	if ((s = malloc(sizeof(struct stat)))) {
+		if (platformDirEntryGetStats(entry, self, s)) {
+			const char mode = S_ISDIR(s->st_mode);
 			free(s);
 			return mode;
 		}
@@ -579,11 +584,11 @@ int platformFileStat(const char *path, PlatformFileStat *fileStat) {
 	return stat(path, st);
 }
 
-char platformFileStatIsDirectory(PlatformFileStat *stat) {
+char platformFileStatIsDirectory(const PlatformFileStat *stat) {
 	return S_ISDIR(stat->st_mode);
 }
 
-char platformFileStatIsFile(PlatformFileStat *stat) {
+char platformFileStatIsFile(const PlatformFileStat *stat) {
 	return S_ISREG(stat->st_mode);
 }
 
@@ -597,12 +602,12 @@ char *platformGetDiskPath(char *path) {
 	return test;
 }
 
-char *platformGetWorkingDirectory(char *buffer, size_t length) {
+char *platformGetWorkingDirectory(char *buffer, const size_t length) {
 	return getcwd(buffer, length);
 }
 
-short platformPathWebToSystem(const char *rootPath, char *webPath, char *absolutePath) {
-	size_t absolutePathLen = strlen(rootPath) + strlen(webPath) + 1;
+short platformPathWebToSystem(const char *rootPath, const char *webPath, char *absolutePath) {
+	const size_t absolutePathLen = strlen(rootPath) + strlen(webPath) + 1;
 	char internal[FILENAME_MAX];
 
 	if (absolutePathLen >= FILENAME_MAX)
@@ -617,7 +622,7 @@ short platformPathWebToSystem(const char *rootPath, char *webPath, char *absolut
 	return 0;
 }
 
-char *platformPathFileSchemePathToSystem(char *path) {
+char *platformPathFileSchemePathToSystem(const char *path) {
 	char *r;
 
 	if ((r = malloc(strlen(path) + 1)))
@@ -630,8 +635,8 @@ char *platformPathFileSchemeToSystem(char *path) {
 	if (!(toupper(path[0]) == 'F' && toupper(path[1]) == 'I' && toupper(path[2]) == 'L' && toupper(path[3]) == 'E' &&
 	      path[4] == ':' && path[5] == '/' && path[6] == '/' && path[7] == '/'))
 		return NULL;
-	else
-		return platformPathFileSchemePathToSystem(&path[7]);
+
+	return platformPathFileSchemePathToSystem(&path[7]);
 }
 
 char *platformPathLast(const char *path) {
@@ -650,19 +655,20 @@ char *platformPathLast(const char *path) {
 					return a;
 				}
 				return NULL; /* Never return "/" */
-			} else
-				p = &path[i + 1];
+			}
+
+			p = &path[i + 1];
 		}
 	}
 
 	return (char *) p;
 }
 
-char *platformPathSystemToFileScheme(char *path) {
+char *platformPathSystemToFileScheme(const char *path) {
 	char *r, *abs = platformRealPath(path);
 	size_t absLen;
 
-	if (!abs || !(absLen = strlen(abs)) || !(r = malloc(absLen + 8)))
+	if (!abs || !((absLen = strlen(abs))) || !((r = malloc(absLen + 8))))
 		return NULL;
 
 	strcpy(r, "file://"), strcat(r, abs), free(abs);
@@ -677,43 +683,43 @@ PlatformFile platformFileOpen(const char *fileName, const char *fileMode) {
 	return fopen(fileName, fileMode);
 }
 
-int platformFileClose(PlatformFile stream) {
+int platformFileClose(const PlatformFile stream) { /* NOLINT(*-misplaced-const) */
 	return fclose(stream);
 }
 
-int platformFileSeek(PlatformFile stream, PlatformFileOffset offset, int whence) {
+int platformFileSeek(const PlatformFile stream, const PlatformFileOffset offset, const int whence) { /* NOLINT(*-misplaced-const) */
 	return fseeko(stream, offset, whence);
 }
 
-PlatformFileOffset platformFileTell(PlatformFile stream) {
+PlatformFileOffset platformFileTell(const PlatformFile stream) { /* NOLINT(*-misplaced-const) */
 	return ftello(stream);
 }
 
-size_t platformFileRead(void *buffer, size_t size, size_t n, PlatformFile stream) {
+size_t platformFileRead(void *buffer, const size_t size, const size_t n, const PlatformFile stream) { /* NOLINT(*-misplaced-const) */
 	return fread(buffer, size, n, stream);
 }
 
 #ifdef PLATFORM_SYS_WRITE
 
-size_t platformFileWrite(void *buffer, size_t size, size_t n, PlatformFile stream) {
+size_t platformFileWrite(const void *buffer, const size_t size, const size_t n, const PlatformFile stream) { /* NOLINT(*-misplaced-const) */
 	return fwrite(buffer, size, n, stream);
 }
 
 #endif
 
-void platformSleep(unsigned int ms) {
+void platformSleep(const unsigned int ms) {
 	struct timespec ts;
-	ts.tv_sec = (ms) / 1000, ts.tv_nsec = ((ms) % 1000) * 1000000;
+	ts.tv_sec = ms / 1000, ts.tv_nsec = ms % 1000 * 1000000;
 	nanosleep(&ts, NULL);
 }
 
-int platformSocketSetBlock(SOCKET socket, char blocking) {
+int platformSocketSetBlock(const SOCKET socket, const char blocking) {
 	int flags = fcntl(socket, F_GETFL, 0);
 
 	if (flags == -1)
 		return 0;
 
-	flags = blocking ? (flags & ~O_NONBLOCK) : (flags | O_NONBLOCK);
+	flags = blocking ? flags & ~O_NONBLOCK : flags | O_NONBLOCK;
 	return fcntl(socket, F_SETFL, flags);
 }
 
@@ -725,7 +731,7 @@ const char *platformTempDirectoryGet(void) {
 	const char *tmp, *fallback = "/tmp";
 	struct stat st;
 
-	if ((tmp = getenv("TMP")) || (tmp = getenv("TMPDIR")) || (tmp = getenv("TEMP")))
+	if (((tmp = getenv("TMP"))) || ((tmp = getenv("TMPDIR"))) || ((tmp = getenv("TEMP"))))
 		return tmp;
 
 	if (!stat(fallback, &st)) {

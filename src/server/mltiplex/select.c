@@ -12,7 +12,7 @@ static fd_set serverReadSockets;
 static fd_set serverWriteSockets;
 static SOCKET serverMaxSocket = 0;
 
-static SOCKET GetFdSetSize(fd_set *set) {
+static SOCKET GetFdSetSize(const fd_set *set) {
 	SOCKET i, r = 0;
 	for (i = 0; i <= serverMaxSocket; ++i) {
 		if (FD_ISSET(i, set))
@@ -21,7 +21,7 @@ static SOCKET GetFdSetSize(fd_set *set) {
 	return r;
 }
 
-static SOCKET *GetFdSetAsArray(fd_set *set) {
+static SOCKET *GetFdSetAsArray(const fd_set *set) {
 	SOCKET size = GetFdSetSize(&serverReadSockets), *r = malloc(sizeof(SOCKET) * (size + 1)), i, j = 1;
 	if (!r)
 		return NULL;
@@ -57,20 +57,20 @@ SOCKET *serverGetWriteSocketArray(void) {
 	return GetFdSetAsArray(&serverWriteSockets);
 }
 
-char serverDeferredSocketAdd(SOCKET socket) {
+char serverDeferredSocketAdd(const SOCKET socket) {
 	FD_SET(socket, &serverWriteSockets);
 	return 0;
 }
 
-void serverDeferredSocketRemove(SOCKET socket) {
+void serverDeferredSocketRemove(const SOCKET socket) {
 	FD_CLR(socket, &serverWriteSockets);
 }
 
-char serverDeferredSocketExists(SOCKET socket) {
+char serverDeferredSocketExists(const SOCKET socket) {
 	return FD_ISSET(socket, &serverWriteSockets);
 }
 
-void serverSetup(SOCKET *sockets) {
+void serverSetup(const SOCKET *sockets) {
 	SOCKET i;
 	FD_ZERO(&serverReadSockets);
 	FD_ZERO(&serverWriteSockets);
@@ -98,14 +98,14 @@ void serverTick(void) {
 		readyToReadSockets = serverReadSockets;
 		readyToWriteSockets = serverWriteSockets;
 
-		if (select((int) serverMaxSocket + 1, &readyToReadSockets, &readyToWriteSockets, NULL, &globalSelectSleep) < 0)
+		if (select(serverMaxSocket + 1, &readyToReadSockets, &readyToWriteSockets, NULL, &globalSelectSleep) < 0)
 			exit(1);
 
 
 		for (i = 0; i <= serverMaxSocket; ++i) {
 			if (FD_ISSET(i, &readyToReadSockets)) {
 				if (FD_ISSET(i, &serverListenSockets)) {
-					SOCKET clientSocket = platformAcceptConnection(i);
+					const SOCKET clientSocket = platformAcceptConnection(i);
 					if (clientSocket > serverMaxSocket)
 						serverMaxSocket = clientSocket;
 

@@ -176,7 +176,7 @@ void queueEntryArrayFreeArrayOnly(QueueEntryArray **queueEntryArray) {
 	free(a), *queueEntryArray = NULL;
 }
 
-char *queueEntryGetUri(Site *site, char *path) {
+char *queueEntryGetUri(const Site *site, char *path) {
 	char *uri;
 	UriDetails d = uriDetailsNewFrom(siteWorkingDirectoryGet(site));
 	if (d.path)

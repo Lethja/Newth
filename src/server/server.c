@@ -7,7 +7,7 @@ RoutineArray globalRoutineArray;
 
 SOCKET *serverListenSocket;
 
-char handleDir(SOCKET clientSocket, char *webPath, char *absolutePath, char type, PlatformFileStat *st) {
+char handleDir(const SOCKET clientSocket, char *webPath, char *absolutePath, const char type, PlatformFileStat *st) {
 	char *buf = NULL;
 	SendBuffer socketBuffer = sendBufferNew(clientSocket, 0);
 	PlatformDir *dir = platformDirOpen(absolutePath);
@@ -62,10 +62,9 @@ handleDirAbort:
 	return 1;
 }
 
-char handleFile(SOCKET clientSocket, const char *header, char *webPath, char *absolutePath, char httpType,
-                PlatformFileStat *st) {
+char handleFile(const SOCKET clientSocket, const char *header, char *webPath, const char *absolutePath, const char httpType, PlatformFileStat *st) {
 	SendBuffer socketBuffer = sendBufferNew(clientSocket, 0);
-	PlatformFile fp = platformFileOpen(absolutePath, "rb");
+	const PlatformFile fp = platformFileOpen(absolutePath, "rb"); /* NOLINT(*-misplaced-const) */
 	PlatformFileOffset start, finish;
 	char e;
 
@@ -73,7 +72,7 @@ char handleFile(SOCKET clientSocket, const char *header, char *webPath, char *ab
 		return 1;
 
 	start = finish = 0;
-	e = httpHeaderReadRange(header, &start, &finish, (const PlatformFileOffset *) &st->st_size);
+	e = httpHeaderReadRange(header, &start, &finish, &st->st_size);
 
 	/* Headers */
 	httpHeaderWriteResponse(&socketBuffer, (short) (e ? 200 : 206));
@@ -105,7 +104,7 @@ char handleFile(SOCKET clientSocket, const char *header, char *webPath, char *ab
 	return 0;
 }
 
-char handlePath(SOCKET clientSocket, const char *header, char *webPath) {
+char handlePath(const SOCKET clientSocket, const char *header, char *webPath) {
 	PlatformFileStat st;
 	PlatformTimeStruct tm;
 	char absolutePath[FILENAME_MAX], e = 0;
@@ -147,7 +146,7 @@ handlePathNotFound: {
 	}
 }
 
-char handleConnection(SOCKET clientSocket) {
+char handleConnection(const SOCKET clientSocket) {
 	char r = 0, buffer[BUFSIZ], *uriPath;
 	int err;
 	size_t bytesRead, messageSize = errno = 0;
@@ -159,7 +158,8 @@ char handleConnection(SOCKET clientSocket) {
 			case 0:
 				if (messageSize == 0)
 					return 1;
-				else if (messageSize >= 4 && strncmp(&buffer[messageSize - 4], HTTP_EOL HTTP_EOL, 4) == 0) {
+
+				if (messageSize >= 4 && strncmp(&buffer[messageSize - 4], HTTP_EOL HTTP_EOL, 4) == 0) {
 					r = 50;
 					break;
 				}
@@ -223,17 +223,22 @@ char handleConnection(SOCKET clientSocket) {
 unsigned short getPort(const SOCKET *listenSocket) {
 	struct sockaddr_storage sock;
 	socklen_t sockLen = sizeof(sock);
+
 	if (getsockname(*listenSocket, (struct sockaddr *) &sock, &sockLen) == -1)
 		return 0;
 
-	if (sock.ss_family == AF_INET) {
-		struct sockaddr_in *address = (struct sockaddr_in *) &sock;
-		return ntohs(address->sin_port);
-	} else if (sock.ss_family == AF_INET6) {
-		struct SOCKIN6 *address = (struct SOCKIN6 *) &sock;
-		return ntohs(address->sin6_port);
+	switch (sock.ss_family) {
+		case AF_INET: {
+			const struct sockaddr_in *address = (struct sockaddr_in *) &sock;
+			return ntohs(address->sin_port);
+		}
+		case AF_INET6: {
+			const struct SOCKIN6 *address = (struct SOCKIN6 *) &sock;
+			return ntohs(address->sin6_port);
+		}
+		default:
+			return 0;
 	}
-	return 0;
 }
 
 void serverPoke(void) {
@@ -254,4 +259,3 @@ void serverFreeResources(void) {
 	if (serverListenSocket)
 		free(serverListenSocket);
 }
-

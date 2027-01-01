@@ -61,7 +61,7 @@ Routine DirectoryRoutineNew(SendBuffer socketBuffer, PlatformDir *dir, const cha
  * Free a routines allocated memory
  * @param self The routine to free
  */
-void DirectoryRoutineFree(DirectoryRoutine *self);
+void DirectoryRoutineFree(const DirectoryRoutine *self);
 
 /**
  * Create a new FileRoutine
@@ -86,7 +86,7 @@ size_t FileRoutineContinue(Routine *self);
  * Free a routines allocated memory
  * @param self In: The routine to free
  */
-void FileRoutineFree(FileRoutine *self);
+void FileRoutineFree(const FileRoutine *self);
 
 /**
  * Add a routine to the array
@@ -102,7 +102,7 @@ char RoutineArrayAdd(RoutineArray *self, Routine routine);
  * @param routine In: The routine to remove
  * @return zero on success, otherwise error
  */
-char RoutineArrayDel(RoutineArray *self, Routine *routine);
+char RoutineArrayDel(RoutineArray *self, const Routine *routine);
 
 /**
  * Remove a routine from the array by it's socket id

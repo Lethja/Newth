@@ -160,7 +160,7 @@ void httpHeaderWriteContentLength(SendBuffer *socketBuffer, PlatformFileOffset l
  * @param socketBuffer In: The socketBuffer to write to
  * @param st In: The status structure of a file you intend to send
  */
-void httpHeaderWriteContentLengthSt(SendBuffer *socketBuffer, PlatformFileStat *st);
+void httpHeaderWriteContentLengthSt(SendBuffer *socketBuffer, const PlatformFileStat *st);
 
 /**
  * Write the HTTP header Content-Type

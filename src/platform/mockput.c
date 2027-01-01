@@ -4,7 +4,8 @@
 #pragma region Mockup global variables
 
 int mockOptions = 0, mockConnectError = 0, mockReceiveError = 0, mockSendError = 0, mockErrorReset = 0;
-size_t mockSendMaxBuf = 0, mockSendCountBuf = 0, mockReceiveMaxBuf = 0, mockReceiveCountBuf = 0;
+static size_t mockSendCountBuf = 0, mockReceiveCountBuf = 0;
+size_t mockSendMaxBuf = 0, mockReceiveMaxBuf = 0;
 FILE *mockSendStream = NULL, *mockLastFileClosed = NULL, *mockReceiveStream = NULL;
 void *mockLastFree = NULL;
 
@@ -33,23 +34,23 @@ void mockResetError(void) {
 #pragma ide diagnostic ignored "bugprone-reserved-identifier"
 #pragma ide diagnostic ignored "OCUnusedGlobalDeclarationInspection"
 
-extern int __real_connect(int sockfd, const struct sockaddr *addr, __socklen_t addrlen);
+extern int __real_connect(int sockfd, const struct sockaddr *addr, __socklen_t addrlen); /* NOLINT(*-reserved-identifier) */
 
-extern void *__real_calloc(size_t nmemb, size_t size);
+extern void *__real_calloc(size_t nmemb, size_t size); /* NOLINT(*-reserved-identifier) */
 
-extern void *__real_malloc(size_t size);
+extern void *__real_malloc(size_t size); /* NOLINT(*-reserved-identifier) */
 
-extern void *__real_realloc(void *ptr, size_t size);
+extern void *__real_realloc(void *ptr, size_t size); /* NOLINT(*-reserved-identifier) */
 
-extern ssize_t *__real_recv(int fd, void *buf[], size_t len, int flags);
+extern ssize_t *__real_recv(int fd, void *buf[], size_t len, int flags); /* NOLINT(*-reserved-identifier) */
 
-extern ssize_t *__real_send(int fd, const void *buf, size_t n, int flags);
+extern ssize_t *__real_send(int fd, const void *buf, size_t n, int flags); /* NOLINT(*-reserved-identifier) */
 
-extern void __real_free(void *ptr);
+extern void __real_free(void *ptr); /* NOLINT(*-reserved-identifier) */
 
-extern int __real_fclose(FILE *ptr);
+extern int __real_fclose(FILE *ptr); /* NOLINT(*-reserved-identifier) */
 
-int __wrap_connect(int sockfd, const struct sockaddr *addr, socklen_t addrlen) {
+int __wrap_connect(const int sockfd, const struct sockaddr *addr, const socklen_t addrlen) {
 	if (mockOptions & MOCK_CONNECT) {
 		if (mockConnectError) {
 			errno = mockConnectError;
@@ -65,7 +66,7 @@ int __wrap_connect(int sockfd, const struct sockaddr *addr, socklen_t addrlen) {
 	return __real_connect(sockfd, addr, addrlen);
 }
 
-void *__wrap_calloc(size_t nmemb, size_t size) {
+void *__wrap_calloc(const size_t nmemb, const size_t size) {
 	if (mockOptions & MOCK_ALLOC_NO_MEMORY) {
 		errno = ENOMEM;
 		return 0;
@@ -74,7 +75,7 @@ void *__wrap_calloc(size_t nmemb, size_t size) {
 	return __real_calloc(nmemb, size);
 }
 
-void *__wrap_malloc(size_t size) {
+void *__wrap_malloc(const size_t size) {
 	if (mockOptions & MOCK_ALLOC_NO_MEMORY) {
 		errno = ENOMEM;
 		return 0;
@@ -83,7 +84,7 @@ void *__wrap_malloc(size_t size) {
 	return __real_malloc(size);
 }
 
-void *__wrap_realloc(void *ptr, size_t size) {
+void *__wrap_realloc(void *ptr, const size_t size) {
 	if (mockOptions & MOCK_ALLOC_NO_MEMORY) {
 		errno = ENOMEM;
 		return 0;
@@ -92,16 +93,19 @@ void *__wrap_realloc(void *ptr, size_t size) {
 	return __real_realloc(ptr, size);
 }
 
-void __wrap_free(void *ptr) {
+
+/* ReSharper disable once CppUseInternalLinkage */
+void __wrap_free(void *ptr) { /* NOLINT(*-reserved-identifier) */
 	mockLastFree = ptr, __real_free(ptr);
 }
 
-int __wrap_fclose(FILE *file) {
+/* ReSharper disable once CppUseInternalLinkage */
+int __wrap_fclose(FILE *file) { /* NOLINT(*-reserved-identifier) */
 	mockLastFileClosed = file;
 	return __real_fclose(file);
 }
 
-ssize_t __wrap_recv(int fd, void *buf, size_t len, int flags) {
+ssize_t __wrap_recv(const int fd, void *buf, const size_t len, const int flags) {
 	if (mockOptions & MOCK_RECEIVE) {
 		size_t r;
 
@@ -139,12 +143,14 @@ ssize_t __wrap_recv(int fd, void *buf, size_t len, int flags) {
 			}
 
 			return (ssize_t) s;
-		} else {
-			char j, *b = (char *) buf;
+		}
+
+		{
+			char j, *b = buf;
 			size_t i;
 
 			for (i = 0, j = '1'; i < r; ++i, ++j)
-				j = (char) (j > '9' ? '0' : j), b[i] = j;
+				j = j > '9' ? '0' : j, b[i] = j;
 		}
 
 		return (ssize_t) r;

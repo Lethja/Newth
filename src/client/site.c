@@ -556,27 +556,27 @@ char *siteArrayUserPathResolve(const SiteArray *array, const char *path, const c
 
 /*
 static Site *siteArrayUserPathResolveToQueue(const SiteArray *array, const char *path, const char write, char **sitePath) {
-	char *a;
+    char *a;
 
-	if ((a = siteArrayUserPathResolve(array, path, write))) {
-		UriDetails d = uriDetailsNewFrom(a);
-		char *host = uriDetailsGetHostAddr(&d);
+    if ((a = siteArrayUserPathResolve(array, path, write))) {
+        UriDetails d = uriDetailsNewFrom(a);
+        char *host = uriDetailsGetHostAddr(&d);
 
-		if (sitePath)
-			*sitePath = d.path, d.path = NULL;
+        if (sitePath)
+            *sitePath = d.path, d.path = NULL;
 
-		uriDetailsFree(&d), free(a);
-		if (host) {
-			Site *s = siteArrayGetByUriHost(array, host);
-			free(host);
-			return s;
-		}
+        uriDetailsFree(&d), free(a);
+        if (host) {
+            Site *s = siteArrayGetByUriHost(array, host);
+            free(host);
+            return s;
+        }
 
-		if (sitePath)
-			free(*sitePath), *sitePath = NULL;
-	}
+        if (sitePath)
+            free(*sitePath), *sitePath = NULL;
+    }
 
-	return NULL;
+    return NULL;
 }
 */
 

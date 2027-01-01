@@ -15,7 +15,7 @@
  * @param ascii In: The character to convert
  * @param out Out: The hex representation of that ascii character suitable for uris
  */
-static inline void AsciiToHex(char ascii, char out[8]) {
+static inline void AsciiToHex(const char ascii, char out[8]) {
 	if (isalnum(ascii))
 		out[0] = ascii, out[1] = '\0';
 	else
@@ -30,14 +30,13 @@ static inline void AsciiToHex(char ascii, char out[8]) {
  * @param displayPath Out: The raw data that should be inserted inside the 'a' element
  */
 static inline void
-GetPathName(const char *path, size_t maxPaths, char linkPath[FILENAME_MAX], char displayPath[FILENAME_MAX]) {
-	size_t i, max = strlen(path) + 1, currentPath = 0;
+GetPathName(const char *path, const size_t maxPaths, char linkPath[FILENAME_MAX], char displayPath[FILENAME_MAX]) {
+	size_t i, currentPath = 0;
+	const size_t max = strlen(path) + 1;
 	memcpy(linkPath, path, max);
 
 	for (i = 0; i < max; ++i) {
-		if (linkPath[i] != '/')
-			continue;
-		else {
+		if (linkPath[i] == '/') {
 			if (currentPath != maxPaths)
 				++currentPath;
 			else {
@@ -86,7 +85,7 @@ static inline size_t GetPathCount(const char *path) {
 
 #pragma endregion
 
-char convertPathToUrl(char *path, size_t max) {
+static char convertPathToUrl(char *path, const size_t max) {
 	size_t i = 0;
 	char out[8];
 	size_t outLen;
@@ -115,7 +114,7 @@ char *httpClientReadUri(const char *request) {
 	char *start, *end, *path;
 	size_t len;
 
-	if (!(start = strchr(request, ' ')) || !(end = strchr(start + 1, ' ')))
+	if (!((start = strchr(request, ' '))) || !((end = strchr(start + 1, ' '))))
 		return NULL;
 
 	len = end - start;
@@ -240,8 +239,8 @@ void httpHeaderWriteAcceptRanges(SendBuffer *socketBuffer) {
 
 #pragma GCC diagnostic ignored "-Wformat" /* PF_OFFSET is defined in posix01.h */
 
-void httpHeaderWriteRange(SendBuffer *socketBuffer, PlatformFileOffset start, PlatformFileOffset finish,
-                          PlatformFileOffset fileLength) {
+void httpHeaderWriteRange(SendBuffer *socketBuffer, const PlatformFileOffset start, const PlatformFileOffset finish,
+                          const PlatformFileOffset fileLength) {
 	sendBufferPrintf(socketBuffer, SB_DATA_SIZE, "Content-Range: bytes %"PF_OFFSET"-%"PF_OFFSET"/%"PF_OFFSET HTTP_EOL,
 	                 start, finish == fileLength ? finish - 1 : finish, fileLength);
 }
@@ -262,11 +261,11 @@ void httpHeaderWriteChunkedEncoding(SendBuffer *socketBuffer) {
 	sendBufferWriteText(socketBuffer, chunked);
 }
 
-void httpHeaderWriteContentLength(SendBuffer *socketBuffer, PlatformFileOffset length) {
+void httpHeaderWriteContentLength(SendBuffer *socketBuffer, const PlatformFileOffset length) {
 	sendBufferPrintf(socketBuffer, 80, "Content-Length: %"PF_OFFSET HTTP_EOL, length);
 }
 
-void httpHeaderWriteContentLengthSt(SendBuffer *socketBuffer, PlatformFileStat *st) {
+void httpHeaderWriteContentLengthSt(SendBuffer *socketBuffer, const PlatformFileStat *st) {
 	httpHeaderWriteContentLength(socketBuffer, st->st_size);
 }
 
@@ -288,7 +287,7 @@ void httpHeaderWriteContentType(SendBuffer *socketBuffer, char *type, char *char
 	}
 }
 
-char *httpHeaderGetResponse(short response) {
+static char *httpHeaderGetResponse(const short response) {
 	char *r;
 	switch (response) {
 		case 200:
@@ -317,13 +316,13 @@ char *httpHeaderGetResponse(short response) {
 	return r;
 }
 
-void httpHeaderWriteResponseStr(SendBuffer *socketBuffer, const char *response) {
-	size_t len = strlen(HTTP_RES) + strlen(response) + strlen(HTTP_EOL) + 2;
+static void httpHeaderWriteResponseStr(SendBuffer *socketBuffer, const char *response) {
+	const size_t len = strlen(HTTP_RES) + strlen(response) + strlen(HTTP_EOL) + 2;
 	sendBufferPrintf(socketBuffer, len, HTTP_RES " %s" HTTP_EOL, response);
 }
 
-void httpHeaderWriteResponse(SendBuffer *socketBuffer, short response) {
-	char *r = httpHeaderGetResponse(response);
+void httpHeaderWriteResponse(SendBuffer *socketBuffer, const short response) {
+	const char *r = httpHeaderGetResponse(response);
 	httpHeaderWriteResponseStr(socketBuffer, r);
 }
 
@@ -349,10 +348,10 @@ void htmlHeaderWrite(char **buffer, char *title) {
 	                                      "\t</HEAD>\n\n"
 	                                      "\t<BODY>\n";
 
-	size_t max = strlen(h1) + strlen(h2) + strlen(title);
+	const size_t max = strlen(h1) + strlen(h2) + strlen(title);
 	char *tmp;
 
-	if (!(tmp = malloc(max + 1)))
+	if (!((tmp = malloc(max + 1))))
 		return;
 
 	sprintf(tmp, "%s%s%s", h1, title, h2);
@@ -377,8 +376,8 @@ void htmlFooterWrite(char **buffer) {
 void htmlListWritePathLink(char **buffer, char *webPath) {
 	const char *h1 = "\t\t\t<LI><A HREF=\"", *h2 = "\">", *h3 = "</A></LI>\n";
 	char linkPath[FILENAME_MAX], *filePath = NULL, *tmp;
-	size_t pathLen = strlen(webPath) + 1, i;
-	size_t total;
+	const size_t pathLen = strlen(webPath) + 1;
+	size_t i, total;
 
 	memcpy(linkPath, webPath, pathLen);
 
@@ -404,7 +403,8 @@ void htmlListWritePathLink(char **buffer, char *webPath) {
 }
 
 void htmlBreadCrumbWrite(char **buffer, const char *webPath) {
-	size_t i, max = GetPathCount(webPath) + 1;
+	size_t i;
+	const size_t max = GetPathCount(webPath) + 1;
 
 	platformHeapStringAppend(buffer, "\t\t<DIV>\n");
 
@@ -421,8 +421,9 @@ void htmlBreadCrumbWrite(char **buffer, const char *webPath) {
 }
 
 size_t httpBodyWriteChunk(SendBuffer *socketBuffer, char **buffer) {
-	size_t bufLen = strlen(*buffer);
+	const size_t bufLen = strlen(*buffer);
 	char hexStr[40] = {0};
+
 	if (sprintf(hexStr, "%"HEX_OFFSET HTTP_EOL, bufLen)) {
 		size_t r = sendBufferWriteText(socketBuffer, hexStr);
 		r += sendBufferWriteData(socketBuffer, *buffer, bufLen);
@@ -455,7 +456,7 @@ void httpHeaderWriteFileName(SendBuffer *socketBuffer, char *path) {
 	sendBufferPrintf(socketBuffer, strlen(name) + 40, "Content-Disposition: filename=\"%s\"" HTTP_EOL, name);
 }
 
-char httpHeaderHandleError(SendBuffer *socketBuffer, const char *path, char httpType, short error) {
+char httpHeaderHandleError(SendBuffer *socketBuffer, const char *path, const char httpType, const short error) {
 #ifndef NDEBUG
 	switch (error) {
 		case 200:
@@ -470,7 +471,7 @@ char httpHeaderHandleError(SendBuffer *socketBuffer, const char *path, char http
 #endif
 
 	{
-		char *errMsg = httpHeaderGetResponse(error);
+		const char *errMsg = httpHeaderGetResponse(error);
 		httpHeaderWriteResponseStr(socketBuffer, errMsg);
 		HTTP_HEADER_CONNECTION_NO_REUSE_WRITE(socketBuffer);
 		httpHeaderWriteDate(socketBuffer);

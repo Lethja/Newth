@@ -37,79 +37,79 @@ const char *HtmlBody = "<!DOCTYPE html>\n"
                        "</html>";
 
 static void XmlExtractHtmlAttributeValue(void **state) {
-    const char *element1 = "A", *good = "href";
-    char *element = XmlFindElement(HtmlBody, element1), *attribute, *value;
+	const char *element1 = "A", *good = "href";
+	char *element = XmlFindElement(HtmlBody, element1), *attribute, *value;
 
-    assert_non_null(element);
-    assert_non_null((attribute = XmlFindAttribute(element, good)));
-    assert_non_null((value) = XmlExtractAttributeValue(attribute));
-    assert_string_equal(value, "file1.txt"), free(value);
+	assert_non_null(element);
+	assert_non_null((attribute = XmlFindAttribute(element, good)));
+	assert_non_null((value) = XmlExtractAttributeValue(attribute));
+	assert_string_equal(value, "file1.txt"), free(value);
 }
 
 static void XmlFindExtractAttribute(void **state) {
-    const char *element1 = "BODY", *element2 = "a", *bad = "FOOBAR", *good = "HREF";
-    char *element = XmlFindElement(HtmlBody, element1), *attribute;
-    assert_non_null(element);
+	const char *element1 = "BODY", *element2 = "a", *bad = "FOOBAR", *good = "HREF";
+	char *element = XmlFindElement(HtmlBody, element1), *attribute;
+	assert_non_null(element);
 
-    assert_null((attribute = XmlExtractAttribute(element, good))); /* <body> has no attributes, null should return */
-    assert_null((attribute = XmlExtractAttribute(element, bad)));
-    assert_non_null((element = XmlFindElement(element, element2)));
-    assert_null((attribute = XmlExtractAttribute(element, bad)));
-    assert_non_null((attribute = XmlExtractAttribute(element, good)));
-    assert_string_equal(attribute, "href=\"file1.txt\"");
-    free(attribute);
+	assert_null((attribute = XmlExtractAttribute(element, good))); /* <body> has no attributes, null should return */
+	assert_null((attribute = XmlExtractAttribute(element, bad)));
+	assert_non_null((element = XmlFindElement(element, element2)));
+	assert_null((attribute = XmlExtractAttribute(element, bad)));
+	assert_non_null((attribute = XmlExtractAttribute(element, good)));
+	assert_string_equal(attribute, "href=\"file1.txt\"");
+	free(attribute);
 }
 
 static void XmlFindExtractElement(void **state) {
-    const char *good1 = "BODY", *good2 = "a", *bad1 = "FOOBAR", *bad2 = "HREF";
-    char *element;
+	const char *good1 = "BODY", *good2 = "a", *bad1 = "FOOBAR", *bad2 = "HREF";
+	char *element;
 
-    assert_null(XmlExtractElement(HtmlBody, bad1));
-    assert_null(XmlExtractElement(HtmlBody, bad2));
-    assert_non_null((element = XmlExtractElement(HtmlBody, good1)));
-    assert_string_equal(element, "<body>"), free(element);
-    assert_non_null((element = XmlExtractElement(&HtmlBody[72], good2)));
-    assert_string_equal(element, "<a href=\"file1.txt\">"), free(element);
-    assert_non_null((element = XmlExtractElement(&HtmlBody[154], good2)));
-    assert_string_equal(element, "<a href=\"file2%2Etxt\">"), free(element);
+	assert_null(XmlExtractElement(HtmlBody, bad1));
+	assert_null(XmlExtractElement(HtmlBody, bad2));
+	assert_non_null((element = XmlExtractElement(HtmlBody, good1)));
+	assert_string_equal(element, "<body>"), free(element);
+	assert_non_null((element = XmlExtractElement(&HtmlBody[72], good2)));
+	assert_string_equal(element, "<a href=\"file1.txt\">"), free(element);
+	assert_non_null((element = XmlExtractElement(&HtmlBody[154], good2)));
+	assert_string_equal(element, "<a href=\"file2%2Etxt\">"), free(element);
 }
 
 static void XmlFindHtmlAttributePtr(void **state) {
-    const char *element1 = "BODY", *element2 = "a", *bad = "FOOBAR", *good = "HREF";
-    char *element = XmlFindElement(HtmlBody, element1), *attribute;
-    assert_non_null(element);
+	const char *element1 = "BODY", *element2 = "a", *bad = "FOOBAR", *good = "HREF";
+	char *element = XmlFindElement(HtmlBody, element1), *attribute;
+	assert_non_null(element);
 
-    assert_null((attribute = XmlFindAttribute(element, good))); /* <body> has no attributes, null should return */
-    assert_null((attribute = XmlFindAttribute(element, bad)));
-    assert_non_null((element = XmlFindElement(element, element2)));
-    assert_null((attribute = XmlFindAttribute(element, bad)));
-    assert_non_null((attribute = XmlFindAttribute(element, good)));
-    assert_ptr_equal(&element[3], attribute);
+	assert_null((attribute = XmlFindAttribute(element, good))); /* <body> has no attributes, null should return */
+	assert_null((attribute = XmlFindAttribute(element, bad)));
+	assert_non_null((element = XmlFindElement(element, element2)));
+	assert_null((attribute = XmlFindAttribute(element, bad)));
+	assert_non_null((attribute = XmlFindAttribute(element, good)));
+	assert_ptr_equal(&element[3], attribute);
 }
 
 static void XmlFindHtmlElementPtr(void **state) {
-    const char *good1 = "BODY", *good2 = "a", *bad1 = "FOOBAR", *bad2 = "HREF";
-    char *element;
+	const char *good1 = "BODY", *good2 = "a", *bad1 = "FOOBAR", *bad2 = "HREF";
+	char *element;
 
-    assert_null(XmlFindElement(HtmlBody, bad1));
-    assert_null(XmlFindElement(HtmlBody, bad2));
-    assert_non_null((element = XmlFindElement(HtmlBody, good1)));
-    assert_ptr_equal(element, &HtmlBody[72]);
-    assert_non_null((element = XmlFindElement(&HtmlBody[72], good2)));
-    assert_ptr_equal(element, &HtmlBody[153]);
-    assert_ptr_equal(XmlFindElement(HtmlBody, good2), element);
-    assert_non_null((element = XmlFindElement(&HtmlBody[154], good2)));
-    assert_ptr_equal(element, &HtmlBody[198]);
+	assert_null(XmlFindElement(HtmlBody, bad1));
+	assert_null(XmlFindElement(HtmlBody, bad2));
+	assert_non_null((element = XmlFindElement(HtmlBody, good1)));
+	assert_ptr_equal(element, &HtmlBody[72]);
+	assert_non_null((element = XmlFindElement(&HtmlBody[72], good2)));
+	assert_ptr_equal(element, &HtmlBody[153]);
+	assert_ptr_equal(XmlFindElement(HtmlBody, good2), element);
+	assert_non_null((element = XmlFindElement(&HtmlBody[154], good2)));
+	assert_ptr_equal(element, &HtmlBody[198]);
 }
 
 #pragma clang diagnostic pop
 
 const struct CMUnitTest xmlTest[] = {
-    cmocka_unit_test(XmlFindHtmlElementPtr),
-    cmocka_unit_test(XmlFindHtmlAttributePtr),
-    cmocka_unit_test(XmlExtractHtmlAttributeValue),
-    cmocka_unit_test(XmlFindExtractElement),
-    cmocka_unit_test(XmlFindExtractAttribute)
+	cmocka_unit_test(XmlFindHtmlElementPtr),
+	cmocka_unit_test(XmlFindHtmlAttributePtr),
+	cmocka_unit_test(XmlExtractHtmlAttributeValue),
+	cmocka_unit_test(XmlFindExtractElement),
+	cmocka_unit_test(XmlFindExtractAttribute)
 };
 
 #endif /* NEW_DL_TEST_XML_H */

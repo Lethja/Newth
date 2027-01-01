@@ -1,6 +1,8 @@
 #ifndef NEW_DL_IO_H
 #define NEW_DL_IO_H
 
+/* ReSharper disable CppUnusedIncludeDirective */
+
 #include "../platform/platform.h"
 #include "../common/defines.h"
 #include "recvbufr.h"
@@ -56,7 +58,7 @@ enum SocketAddressFlags {
  * Prepare SocketAddress into a socket ready for connection
  * @param self In: The socket address to attempt to build
  * @param sock Out: The socket ready to run connect on
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  * @note On success parameter 'sock' should be closed before going out of scope
  */
 extern char *ioCreateSocketFromSocketAddress(const SocketAddress *self, SOCKET *sock);
@@ -65,7 +67,7 @@ extern char *ioCreateSocketFromSocketAddress(const SocketAddress *self, SOCKET *
  * Convert hex string into a number
  * @param hex In: The hex string to convert
  * @param value Out: The number the hex string represents
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  */
 const char *ioHttpBodyChunkHexToSize(const char *hex, size_t *value);
 
@@ -77,10 +79,10 @@ const char *ioHttpBodyChunkHexToSize(const char *hex, size_t *value);
  * @param len In-Out: The length remaining in the current chunk. Should be set to -1 at the beginning of a chunk body.
  * This value has reentrant significance and should not be written to while chunk data is being parsed.
  * It will be set back to -1 to indicate the last chunk has been read.
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  * @remark When returning 'Chunk metadata overflows buffer' valid data will be available up until the overflowing chunk.
  * In this case the application can process data up to max like normal then should seek the buffer to the 'max' position
- * so that the next chunk can be read in it's entirety.
+ * so that the next chunk can be read in its entirety.
  */
 const char *ioHttpBodyChunkStrip(char *data, size_t *max, size_t *len);
 
@@ -114,7 +116,7 @@ extern char *ioHttpRequestGenerateSend(const char *type, const char *path, const
  * @param headerFile In: The header response to read from
  * @param scheme Out: The scheme of the response (usually HTTP 1.1)
  * @param response Out: The response number to the request in string format (200 OK)
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  * @remark 'scheme' should be freed before leaving scope
  * @remark 'scheme' and 'response' are part of the same memory allocation, 'response' isn't available if 'scheme' is freed
  */
@@ -125,16 +127,16 @@ extern char *ioHttpResponseHeaderEssential(const char *headerFile, char **scheme
  * @param headerFile In: A header string (like the one returned by ioHttpResponseHeaderRead()) to look for the header in
  * @param header In: The header name to look for
  * @param variable Out: The variable of the header if found
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  * @remark On success parameter 'variable' should be freed before leaving scope
  */
 extern const char *ioHttpResponseHeaderFind(const char *headerFile, const char *header, char **variable);
 
 /**
  * Read http header from a socket, leave the socket stream at the start of the HTTP body if there is one
- * @param socket In: The socket to read a http header from
+ * @param socket In: The socket to read an http header from
  * @param header Out: Heap allocation containing the header
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  * @note On success out parameter 'header' should be freed before leaving scope
  */
 extern const char *ioHttpResponseHeaderRead(RecvBuffer *socket, char **header);

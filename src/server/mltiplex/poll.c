@@ -30,7 +30,7 @@
 static struct pollfd *listenPoll, *servePoll = NULL, *deferredPoll = NULL;
 static nfds_t listenPollCount = 0, servePollCount = 0, deferredPollCount = 0;
 
-static inline char PollArrayAdd(struct pollfd **poll, nfds_t *count, SOCKET socket) {
+static inline char PollArrayAdd(struct pollfd **poll, nfds_t *count, const SOCKET socket) {
 	if (*poll) {
 		void *new = realloc(servePoll, sizeof(struct pollfd) * (*count + 1));
 		if (new)
@@ -42,7 +42,8 @@ static inline char PollArrayAdd(struct pollfd **poll, nfds_t *count, SOCKET sock
 
 	if (!*poll)
 		return 1;
-	else {
+
+	{
 		struct pollfd *p = *poll;
 		p[*count].fd = socket, p[*count].events = POLL_IN | POLL_OUT;
 		++*count;
@@ -50,7 +51,7 @@ static inline char PollArrayAdd(struct pollfd **poll, nfds_t *count, SOCKET sock
 	return 0;
 }
 
-static inline void PollArrayDel(struct pollfd **poll, nfds_t *count, SOCKET socket) {
+static inline void PollArrayDel(struct pollfd **poll, nfds_t *count, const SOCKET socket) {
 	nfds_t i;
 
 	if (!*poll)
@@ -58,7 +59,7 @@ static inline void PollArrayDel(struct pollfd **poll, nfds_t *count, SOCKET sock
 
 	for (i = 0; i < *count; ++i) {
 		void *new;
-		if (*&poll[i]->fd != socket)
+		if (poll[i]->fd != socket)
 			continue;
 
 		{
@@ -76,25 +77,27 @@ static inline void PollArrayDel(struct pollfd **poll, nfds_t *count, SOCKET sock
 	}
 }
 
-static inline char PollArrayContains(struct pollfd **poll, const nfds_t *count, SOCKET socket) {
+static inline char PollArrayContains(struct pollfd **poll, const nfds_t *count, const SOCKET socket) {
 	nfds_t i;
 
 	if (!poll || !*poll)
 		return 0;
 
 	for (i = 0; i < *count; ++i)
-		if (*&poll[i]->fd == socket)
+		if (poll[i]->fd == socket)
 			return 1;
 
 	return 0;
 }
 
-static inline void ProcessListeningPoll(struct pollfd *poll) {
+static inline void ProcessListeningPoll(const struct pollfd *poll) {
 	switch (poll->revents) {
 		case POLL_IN: {
-			SOCKET clientSocket = platformAcceptConnection(poll->fd);
+			const SOCKET clientSocket = platformAcceptConnection(poll->fd);
 			PollArrayAdd(&servePoll, &servePollCount, clientSocket);
 		}
+		default:
+			break;
 	}
 }
 
@@ -109,12 +112,12 @@ static inline void ProcessServePoll(struct pollfd *poll) {
 	}
 }
 
-static inline void ProcessDeferredPoll(struct pollfd *poll) {
+static inline void ProcessDeferredPoll(const struct pollfd *poll) {
 	if (poll->revents & POLL_OUT)
 		PollArrayDel(&deferredPoll, &deferredPollCount, poll->fd);
 }
 
-static inline SOCKET *pollFdToSocketArray(struct pollfd *poll, const nfds_t *count) {
+static inline SOCKET *pollFdToSocketArray(const struct pollfd *poll, const nfds_t *count) {
 	nfds_t i, j;
 	SOCKET *r = malloc(sizeof(SOCKET) * (*count + 1));
 
@@ -142,19 +145,19 @@ SOCKET *serverGetWriteSocketArray(void) {
 	return pollFdToSocketArray(deferredPoll, &deferredPollCount);
 }
 
-char serverDeferredSocketAdd(SOCKET socket) {
+char serverDeferredSocketAdd(const SOCKET socket) {
 	return PollArrayAdd(&deferredPoll, &deferredPollCount, socket);
 }
 
-void serverDeferredSocketRemove(SOCKET socket) {
+void serverDeferredSocketRemove(const SOCKET socket) {
 	PollArrayDel(&deferredPoll, &deferredPollCount, socket);
 }
 
-char serverDeferredSocketExists(SOCKET socket) {
+char serverDeferredSocketExists(const SOCKET socket) {
 	return PollArrayContains(&deferredPoll, &deferredPollCount, socket);
 }
 
-void serverSetup(SOCKET *sockets) {
+void serverSetup(const SOCKET *sockets) {
 	SOCKET i, j;
 
 	listenPollCount = sockets[0];

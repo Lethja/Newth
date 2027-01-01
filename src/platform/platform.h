@@ -84,12 +84,11 @@ AdapterAddressArray *platformGetAdapterInformation(sa_family_t family);
 void platformFreeAdapterInformation(AdapterAddressArray *array);
 
 /**
- * Add a entry to the adapter address array
+ * Add an entry to the adapter address array
  * @param array In: The array to add the new entry to
  * @param adapter In: The string name that represents this adapter (differs depending on underlying system)
  * @param type In: Family type of the ip string, choose between AF_INET or AF_INET6
- * @param ip In: A human readable representation of the ip address (and only the ip address)
- * @param port In: The port number this adapter should be assigned
+ * @param ip In: A human-readable representation of the ip address (and only the ip address)
  */
 void platformFindOrCreateAdapterIp(AdapterAddressArray *array, const char *adapter, sa_family_t type,
                                    char ip[INET6_ADDRSTRLEN]);
@@ -113,7 +112,6 @@ SOCKET platformAcceptConnection(SOCKET fromSocket);
  * Bind one of any ports mentioned in a string
  * @param listenSocket In: The socket to attempt to bind a listen port to
  * @param socketAddress In: The socket address structure get use as binding information
- * @param socketSize In: The size of sockAddr
  * @param port In: A string with all the potential ports in it
  * @return 0 on successful bind, otherwise error
  */
@@ -144,7 +142,7 @@ SOCKET *platformServerStartup(sa_family_t family, char *ports, char **err);
 #ifdef PLATFORM_SYS_ARGV
 
 /**
- * Interpret a string as a command prompt and convert it into a argv array
+ * Interpret a string as a command prompt and convert it into an argv array
  * @param str The string to be converted
  * @return NULL on error, otherwise a NULL terminated argv array
  * @remark The use of quotation marks will be interpreted as a string escape
@@ -163,7 +161,7 @@ char **platformArgvConvertString(const char *str);
 int platformArgvGetFlag(int argc, char **argv, char shortFlag, const char *longFlag, char **optArg);
 
 /**
- * Free a argv array made by platformArgvConvertString
+ * Free an argv array made by platformArgvConvertString
  * @param argv The string to free
  */
 void platformArgvFree(char **argv);
@@ -175,7 +173,7 @@ void platformArgvFree(char **argv);
 /**
  * Run a program and suspend until it has finished
  * @param args The arguments to run, use 'platformArgvConvertString' to convert from string if required
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  */
 char *platformExecRunWait(const char** args);
 
@@ -209,7 +207,7 @@ char platformHeapResize(void **heap, size_t elementSize, size_t elementNumber);
  * Concatenate one string to another and start a new heap allocation if required
  * @param alloc The variable to append a string to
  * @param append The data to append to 'alloc'
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  */
 const char *platformHeapStringAppend(char **alloc, const char *append);
 
@@ -217,7 +215,7 @@ const char *platformHeapStringAppend(char **alloc, const char *append);
  * Like platformHeapStringAppend() except the appended string will be freed from the heap
  * @param alloc The variable to append a string to
  * @param append The data to append to 'alloc' which will be freed
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  * @remark 'append' will be freed from the heap regardless of success or failure.
  * If this isn't what you want use 'platformHeapStringAppend()' instead.
  */
@@ -237,7 +235,7 @@ void platformPathCombine(char *output, const char *path1, const char *path2);
  * Get the name on the end of the path
  * @param path The path to get the end of
  * @return The end of the path on success or NULL on error
- * @remark Depending on circumstances returned pointer could be either be a sub-string or it's own heap allocation.
+ * @remark Depending on circumstances returned pointer could be either be a sub-string or its own heap allocation.
  * In case of the latter the caller must free the allocation itself. Check for and handle this condition like so:
  * @code
  * char *l = uriPathLast(p);
@@ -253,7 +251,7 @@ char *platformPathLast(const char *path);
  * @param path In: the relative path to convert
  * @return The absolute path
  */
-char *platformRealPath(char *path);
+char *platformRealPath(const char *path);
 
 /**
  * Free any memory resources that platformServerProgramInit() allocated
@@ -262,7 +260,7 @@ void platformIpStackExit(void);
 
 /**
  * Allocate any memory resources that this platform may need to run network services
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  */
 char *platformIpStackInit(void);
 
@@ -275,7 +273,7 @@ char *platformIpStackInit(void);
 void platformConnectSignals(void(*noAction)(int), void(*shutdownCrash)(int), void(*shutdownProgram)(int));
 
 /**
- * Get the ipv4 or ipv6 address of a TCP socket as a human readable string
+ * Get the ipv4 or ipv6 address of a TCP socket as a human-readable string
  * without having to worry about the systems underlying capabilities
  * @param addr In: the socket to get the address of
  * @param ipStr Out: the char array to use
@@ -284,7 +282,7 @@ void platformConnectSignals(void(*noAction)(int), void(*shutdownCrash)(int), voi
 void platformGetIpString(struct sockaddr *addr, char ipStr[INET6_ADDRSTRLEN], sa_family_t *family);
 
 /**
- * Get the port number of a TCP socket as a unsigned 16 bit integer
+ * Get the port number of a TCP socket as an unsigned 16-bit integer
  * without having to worry about the systems underlying capabilities
  * @param addr In: the socket to get the port of
  * @return The port number of this socket
@@ -298,14 +296,14 @@ unsigned short platformGetPort(struct sockaddr *addr);
 int platformOfficiallySupportsIpv6(void);
 
 /**
- * Get a HTTP formatted string of the time
+ * Get an HTTP formatted string of the time
  * @param clock In: The time to be converted into a string
  * @param timeStr Out: The HTTP formatted representation of the time
  */
-void platformGetTime(void *clock, char *timeStr);
+void platformGetTime(const void *clock, char *timeStr);
 
 /**
- * Get a HTTP formatted string of the current system time
+ * Get the HTTP formatted string of the current system time
  * @param timeStr Out: The HTTP formatted representation of the time
  */
 void platformGetCurrentTime(char *timeStr);
@@ -316,14 +314,14 @@ void platformGetCurrentTime(char *timeStr);
  * @param timeStructure Out: The time structure
  * @return zero on success, other on error
  */
-char platformGetTimeStruct(void *clock, PlatformTimeStruct *timeStructure);
+char platformGetTimeStruct(const void *clock, PlatformTimeStruct *timeStructure);
 
 /**
- * Convert a PlatformTimeStruct into a RFC 1123 formatted string
+ * Convert a PlatformTimeStruct into the RFC 1123 formatted string
  * @param time In: The time to reference
  * @param str Out: A string of at least 30 characters to put the RFC 1123 date into
  */
-void platformTimeStructToStr(PlatformTimeStruct *time, char *str);
+void platformTimeStructToStr(const PlatformTimeStruct *time, char *str);
 
 /**
  * Convert HTTP date-time string to a platform neutral implementation time
@@ -339,7 +337,7 @@ char platformTimeGetFromHttpStr(const char *str, PlatformTimeStruct *time);
  * @param t2 In: The second time structure
  * @return 0 when there is no time difference, 1 if t2 is newer than t1, -1 if t2 is older than t1
  */
-int platformTimeStructCompare(PlatformTimeStruct *t1, PlatformTimeStruct *t2);
+int platformTimeStructCompare(const PlatformTimeStruct *t1, const PlatformTimeStruct *t2);
 
 /**
  * Open a directory path in a platform portable way
@@ -347,7 +345,7 @@ int platformTimeStructCompare(PlatformTimeStruct *t1, PlatformTimeStruct *t2);
  * @return NULL on error, else a directory struct pointer that can be used on other platformDir functions
  * @remark Returned result must be freed with platformDirClose()
  */
-PlatformDir *platformDirOpen(char *path);
+PlatformDir *platformDirOpen(const char *path);
 
 /**
  * Free the pointer created by platformDirOpen()
@@ -361,7 +359,7 @@ void platformDirClose(PlatformDir *self);
  * @return The path this PlatformDir is referencing its entries from
  * @remark Do not free or write to the returning string
  */
-const char *platformDirPath(PlatformDir *self);
+const char *platformDirPath(const PlatformDir *self);
 
 /**
  * Get the First/Next entry
@@ -369,7 +367,7 @@ const char *platformDirPath(PlatformDir *self);
  * @return A PlatformDirEntry pointer that can be used with platformDirEntry functions
  * @remark Do not free or write to the returning pointer struct
  */
-PlatformDirEntry *platformDirRead(PlatformDir *self);
+PlatformDirEntry *platformDirRead(const PlatformDir *self);
 
 /**
  * Get the name of the file/folder in the entry
@@ -378,7 +376,7 @@ PlatformDirEntry *platformDirRead(PlatformDir *self);
  * @return A string containing the name of the file or folder
  * @remark Do not free returned value, copy value if required beyond entry scope
  */
-const char *platformDirEntryGetName(PlatformDirEntry *entry, size_t *length);
+const char *platformDirEntryGetName(const PlatformDirEntry *entry, size_t *length);
 
 /**
  * Get the file status of the file/folder in the entry
@@ -387,14 +385,14 @@ const char *platformDirEntryGetName(PlatformDirEntry *entry, size_t *length);
  * @param st Out: A pointer to a struct to populate with the entries meta information
  * @return zero on failure, other when successful
  */
-char platformDirEntryGetStats(PlatformDirEntry *entry, PlatformDir *self, PlatformFileStat *st);
+char platformDirEntryGetStats(const PlatformDirEntry *entry, PlatformDir *self, PlatformFileStat *st);
 
 /**
  * Check if entry is hidden file/folder from the platforms point of view
  * @param entry In: The entry to check if the file/folder is hidden from
  * @return zero if visible, other on hidden
  */
-char platformDirEntryIsHidden(PlatformDirEntry *entry);
+char platformDirEntryIsHidden(const PlatformDirEntry *entry);
 
 /**
  * Check if entry is a Directory (aka Folder)
@@ -403,7 +401,7 @@ char platformDirEntryIsHidden(PlatformDirEntry *entry);
  * @param st In-Out-Optional: A pointer to a struct that may already contain entry stats (to prevent unnecessary lookup)
  * @return Zero if not a directory/folder, other if it is a directory/folder
  */
-char platformDirEntryIsDirectory(PlatformDirEntry *entry, PlatformDir *self, PlatformFileStat **st);
+char platformDirEntryIsDirectory(const PlatformDirEntry *entry, PlatformDir *self, PlatformFileStat **st);
 
 /**
  * Get the status structure of a file
@@ -418,14 +416,14 @@ int platformFileStat(const char *path, PlatformFileStat *fileStat);
  * @param stat In: the stat file structure
  * @return zero if not a directory, other if it is a directory
  */
-char platformFileStatIsDirectory(PlatformFileStat *stat);
+char platformFileStatIsDirectory(const PlatformFileStat *stat);
 
 /**
  * Get if the file/folder in this stat structure is a regular file
  * @param stat In: the stat file structure
  * @return zero if not a regular file, other if it is a regular file
  */
-char platformFileStatIsFile(PlatformFileStat *stat);
+char platformFileStatIsFile(const PlatformFileStat *stat);
 
 /**
  * Same as platformGetRealPath except Get the absolute path of a directory including drive letters on DOS-like
@@ -443,21 +441,21 @@ char *platformGetDiskPath(char *path);
 char *platformGetWorkingDirectory(char *buffer, size_t length);
 
 /**
- * Convert a path from a HTTP request into a system path for opening the file.
+ * Convert a path from the HTTP request into a system path for opening the file.
  * @param rootPath In: The root path of the server
  * @param webPath In: The HTTP request path
  * @param absolutePath Out: The absolute system file path representation
  * @return 0 on success, appropriate HTTP response code on failure
- * @remark If the path would be longer then FILENAME_MAX this function will return response code 500
+ * @remark If the path was longer then FILENAME_MAX this function will return response code 500
  */
-short platformPathWebToSystem(const char *rootPath, char *webPath, char *absolutePath);
+short platformPathWebToSystem(const char *rootPath, const char *webPath, char *absolutePath);
 
 /**
  * Convert a path from a file scheme path to a native system path.
  * @param path In: The file scheme path to convert to a native system path
  * @return NULL on failure, allocated memory containing the native system path on success
  */
-char *platformPathFileSchemePathToSystem(char *path);
+char *platformPathFileSchemePathToSystem(const char *path);
 
 /**
  * Convert a file scheme uri to a native system path.
@@ -471,11 +469,11 @@ char *platformPathFileSchemeToSystem(char *path);
  * @param path In: The native system path to convert to a file scheme path
  * @return NULL on failure, allocated memory containing the file scheme on success
  */
-char *platformPathSystemToFileScheme(char *path);
+char *platformPathSystemToFileScheme(const char *path);
 
 /**
  * Change the working directory
- * @param path The directory to set as the the new working directory
+ * @param path The directory to set as the new working directory
  * @returns 0 on success, other on failure
  */
 int platformPathSystemChangeWorkingDirectory(const char *path);
@@ -537,9 +535,9 @@ size_t platformFileRead(void *buffer, size_t size, size_t n, PlatformFile stream
  * @param size In: the number of elements to read
  * @param n In: the size of each element to be read
  * @param stream In: the stream to write to
- * @return The number of written read or 0 when no elements have been wrote
+ * @return The number of bytes written read or 0 when no elements have been written
  */
-size_t platformFileWrite(void *buffer, size_t size, size_t n, PlatformFile stream);
+size_t platformFileWrite(const void *buffer, size_t size, size_t n, PlatformFile stream);
 
 #endif
 
@@ -579,7 +577,7 @@ long platformMemoryStreamTell(FILE *stream);
 void platformSleep(unsigned int ms);
 
 /**
- * Set the socket to be blocking or non-blocking in a platform agnostic way
+ * Set the socket to be blocking or non-blocking in a platform-agnostic way
  * @param socket In: The socket to set blocking to
  * @param blocking In: Should the socket block? 0 for non-blocking other for blocking
  * @return -1 on error, other on success. Call platformSocketGetLastError for more information
@@ -587,7 +585,7 @@ void platformSleep(unsigned int ms);
 int platformSocketSetBlock(SOCKET socket, char blocking);
 
 /**
- * Get the last socket error in a platform agnostic way
+ * Get the last socket error in a platform-agnostic way
  * @return The error the socket returned
  */
 int platformSocketGetLastError(void);

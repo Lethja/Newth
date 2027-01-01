@@ -1,6 +1,8 @@
 #ifndef OPEN_WEB_PLATFORM_UNIX_H
 #define OPEN_WEB_PLATFORM_UNIX_H
 
+/* ReSharper disable CppUnusedIncludeDirective */
+
 #include <arpa/inet.h>
 #include <sys/ioctl.h>
 #include <sys/stat.h>

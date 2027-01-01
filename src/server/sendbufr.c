@@ -3,12 +3,12 @@
 #include <stdarg.h>
 #include <string.h>
 
-void sendBufferFailFree(SendBuffer *self) {
+void sendBufferFailFree(const SendBuffer *self) {
 	if (self->buffer)
 		platformMemoryStreamFree(self->buffer);
 }
 
-SendBuffer sendBufferNew(SOCKET clientSocket, char options) {
+SendBuffer sendBufferNew(const SOCKET clientSocket, const char options) {
 	SendBuffer self;
 	self.clientSocket = clientSocket, self.idx = 0, self.options = options, self.buffer = NULL;
 	return self;
@@ -34,9 +34,9 @@ size_t sendBufferFlush(SendBuffer *self) {
 			return bytesFlushed;
 		}
 
-		flush = send(self->clientSocket, data, (SOCK_BUF_TYPE) read, 0);
+		flush = send(self->clientSocket, data, read, 0);
 		if (flush == -1) {
-			int error = platformSocketGetLastError();
+			const int error = platformSocketGetLastError();
 			switch (error) { /* NOLINT(*-multiway-paths-covered) */
 					#pragma region Handle socket error
 				case SOCKET_TRY_AGAIN:
@@ -50,7 +50,9 @@ size_t sendBufferFlush(SendBuffer *self) {
 					return 0;
 			}
 
-		} else if ((size_t) flush < read) {
+		}
+
+		if (flush < read) {
 			platformMemoryStreamSeek(self->buffer, (long) (flush - read), SEEK_CUR);
 			self->idx += (long) flush;
 			bytesFlushed += flush;
@@ -62,7 +64,7 @@ size_t sendBufferFlush(SendBuffer *self) {
 	} while (1);
 }
 
-size_t sendBufferWriteData(SendBuffer *self, const char *data, size_t len) {
+size_t sendBufferWriteData(SendBuffer *self, const char *data, const size_t len) {
 	SOCK_BUF_TYPE sent;
 	size_t bytesSent = 0;
 
@@ -71,7 +73,7 @@ size_t sendBufferWriteData(SendBuffer *self, const char *data, size_t len) {
 		sent = send(self->clientSocket, data, len, 0);
 
 		if (sent == -1) {
-			int error = platformSocketGetLastError();
+			const int error = platformSocketGetLastError();
 			switch (error) { /* NOLINT(*-multiway-paths-covered) */
 					#pragma region Handle socket error
 				case SOCKET_TRY_AGAIN:
@@ -95,13 +97,12 @@ size_t sendBufferWriteData(SendBuffer *self, const char *data, size_t len) {
 			#pragma endregion
 		}
 		return bytesSent;
-	} else {
-		#pragma region Append onto the end of the memory stream
-		platformMemoryStreamSeek(self->buffer, 0, SEEK_END);
-		bytesSent = fwrite(data, 1, len, self->buffer);
-		#pragma endregion
-		return bytesSent;
 	}
+	#pragma region Append onto the end of the memory stream
+	platformMemoryStreamSeek(self->buffer, 0, SEEK_END);
+	bytesSent = fwrite(data, 1, len, self->buffer);
+	#pragma endregion
+	return bytesSent;
 }
 
 size_t sendBufferWriteText(SendBuffer *self, const char *data) {
@@ -117,7 +118,7 @@ FILE *sendBufferGetBuffer(SendBuffer *self) {
 	return self->buffer;
 }
 
-int sendBufferPrintf(SendBuffer *self, size_t max, const char *format, ...) {
+int sendBufferPrintf(SendBuffer *self, const size_t max, const char *format, ...) {
 	int e;
 	va_list args;
 	va_start(args, format);

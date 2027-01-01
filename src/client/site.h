@@ -9,7 +9,7 @@ enum SiteFileType {
 	 */
 	SITE_FILE_TYPE_FILE = 4,
 	/**
-	 * @brief A directory (a.k.a folder) that may contain files and/or other directories
+	 * @brief A directory (a.k.a. folder) that may contain files and/or other directories
 	 */
 	SITE_FILE_TYPE_DIRECTORY = 2,
 	/**
@@ -39,7 +39,7 @@ typedef struct SiteFileMeta {
 
 	/**
 	 * @brief The preferred name to use if the file is to be referenced or copied. NULL when unknown
-	 * @remark Circumstances may make fileName either point it's own heap allocation or within fullPath.
+	 * @remark Circumstances may make fileName either point its own heap allocation or within fullPath.
 	 * Do not manually modify
 	 */
 	char *name;
@@ -50,7 +50,7 @@ typedef struct SiteFileMeta {
 	char *path;
 
 	/**
-	 * @brief The type (a.k.a mode) of this file entry
+	 * @brief The type (a.k.a. mode) of this file entry
 	 * @ref SiteFileType
 	 */
 	char type;
@@ -156,7 +156,7 @@ Site *siteArrayGetByUriHost(const SiteArray *self, const char *uri);
  * Set the active site by number
  * @param self In: The SiteArray to set the active site of
  * @param siteNumber In: The site number to set to active
- * @return NULL on success, user friendly error message as to why the site couldn't be changed otherwise
+ * @return NULL on success, user-friendly error message as to why the site couldn't be changed otherwise
  */
 const char *siteArrayActiveSetNth(SiteArray *self, long siteNumber);
 
@@ -164,7 +164,7 @@ const char *siteArrayActiveSetNth(SiteArray *self, long siteNumber);
  * Set the default write site
  * @param self In: The SiteArray to set the active write site of
  * @param siteNumber In: The id to be set as the default writing site
- * @return NULL on success, user friendly error message as to why the site couldn't be changed otherwise
+ * @return NULL on success, user-friendly error message as to why the site couldn't be changed otherwise
  */
 const char *siteArrayActiveSetWriteNth(SiteArray *self, long siteNumber);
 
@@ -180,7 +180,7 @@ char siteArrayNthMounted(const SiteArray *self, long siteNumber);
  * Add a site to the list of mounted devices
  * @param self In: The SiteArray to address
  * @param site In: The site to be added
- * @return NULL on success, user friendly error message on failure
+ * @return NULL on success, user-friendly error message on failure
  */
 char *siteArrayAdd(SiteArray *self, const Site *site);
 
@@ -250,12 +250,12 @@ void siteDirectoryEntryFree(void *entry);
 void *siteDirectoryListingOpen(Site *self, const char *path);
 
 /**
- * Get the file stats of a entry
+ * Get the file stats of an entry
  * @param self In: the site relative to the listing
  * @param listing In: The listing returned from siteDirectoryListingOpen()
  * @param entry In: The entry returned from siteDirectoryListingRead()
  * @param meta Out: The meta structure to populate
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  */
 const char *siteDirectoryListingEntryStat(const Site *self, void *listing, const void *entry, SiteFileMeta *meta);
 
@@ -302,7 +302,7 @@ void siteFree(Site *self);
  * @param site Out: Pointer to the site to populate
  * @param type In: The type of site to create
  * @param path In: The current site to mount or NULL for default
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  */
 const char *siteNew(Site *site, enum SiteType type, const char *path);
 
@@ -330,8 +330,8 @@ SOCK_BUF_TYPE siteFileRead(Site *self, char *buffer, SOCK_BUF_TYPE size);
 
 /**
  * Open file at path, get metadata from it then close the file
- * @param self The site to the the meta from
- * @param path The path to the the meta from
+ * @param self The site to the meta from
+ * @param path The path to the meta from
  * @return NULL of failure, allocation of files metadata on success
  * @remark Before checking any other data make sure type is not equal to NOTHING. If it is then file doesn't exist
  * @remark Use siteFileMetaFree() then free() on returned pointer before leaving scope
@@ -340,22 +340,22 @@ SiteFileMeta *siteStatOpenMeta(Site *self, const char *path);
 
 /**
  * Get the file meta of the currently open file on a site
- * @param self The site to the the file meta from
+ * @param self The site to the file meta from
  * @return A pointer to a SiteFileMeta struct populated with the currently open file or NULL on error
  * @remark Do not free return pointer
  */
 SiteFileMeta *siteFileOpenMeta(Site *self);
 
 /**
- * Read to a open file on the site
+ * Read to an open file on the site
  * @param self The site to read a file on
  * @param path The path (relative or absolute to the path of the URI)
  * @param start Number of bytes to start writing at or -1 for default
  * @param end Number of bytes to end writing at or -1 for default
- * @return NULL on success, user friendly error message otherwise
- * @remark By design sites can only have one file open at a time and it can only be opened to read or write, not both.
+ * @return NULL on success, user-friendly error message otherwise
+ * @remark By design sites can only have one file open at a time, and it can only be opened to read or write, not both.
  * Opening another file will close the first.
- * @remark Some types of sites are more strict than others with the start and/or finish byte requested
+ * @remark Some types of sites are stricter than others with the start and/or finish byte requested
  */
 const char *siteFileOpenRead(Site *self, const char *path, PlatformFileOffset start, PlatformFileOffset end);
 
@@ -365,10 +365,10 @@ const char *siteFileOpenRead(Site *self, const char *path, PlatformFileOffset st
  * @param path The path (relative or absolute to the path of the URI)
  * @param start Number of bytes to start writing at or -1 for default
  * @param end Number of bytes to end writing at or -1 for default
- * @return NULL on success, user friendly error message otherwise
- * @remark By design sites can only have one file open at a time and it can only be opened to read or write, not both.
+ * @return NULL on success, user-friendly error message otherwise
+ * @remark By design sites can only have one file open at a time, and it can only be opened to read or write, not both.
  * Opening another file will close the first.
- * @remark Some sites types are more strict than others on a valid file and byte range requested. Be sure the
+ * @remark Some sites types are stricter than others on a valid file and byte range requested. Be sure the
  * requested sense. Use siteFileStatMeta() to get if a file exists and what it's length is if it does
  */
 const char *siteFileOpenAppend(Site *self, const char *path, PlatformFileOffset start, PlatformFileOffset end);
@@ -377,8 +377,8 @@ const char *siteFileOpenAppend(Site *self, const char *path, PlatformFileOffset 
  * Open a file on the site for writing a new file
  * @param self The site to write a file on
  * @param path The path (relative or absolute to the path of the URI)
- * @return NULL on success, user friendly error message otherwise
- * @remark By design sites can only have one file open at a time and it can only be opened to read or write, not both.
+ * @return NULL on success, user-friendly error message otherwise
+ * @remark By design sites can only have one file open at a time, and it can only be opened to read or write, not both.
  * Opening another file will close the first.
  * @remark If a file exists this function will overwrite it, to resume a download use siteFileOpenAppend() instead
  */
@@ -394,7 +394,7 @@ const char *siteFileOpenWrite(Site *self, const char *path);
 SOCK_BUF_TYPE siteFileWrite(const Site *self, char *buffer, SOCK_BUF_TYPE size);
 
 /**
- * Resolve a user given input into a absolute uri
+ * Resolve a user given input into an absolute uri
  * @param array The SiteArray to check for a match for
  * @param path The user input path
  * @param write If the relative input should be interpreted as the default writing path

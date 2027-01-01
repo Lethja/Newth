@@ -3,6 +3,8 @@
 #pragma clang diagnostic push
 #pragma ide diagnostic ignored "UnusedParameter"
 
-void signalNoAction(int signal) {}
+void signalNoAction(const int signal) {
+	(void)signal;
+}
 
 #pragma clang diagnostic pop

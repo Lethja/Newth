@@ -13,17 +13,17 @@
 
 #endif
 
-void *__wrap_calloc(size_t nmemb, size_t size);
+void *__wrap_calloc(size_t nmemb, size_t size); /* NOLINT(*-reserved-identifier) */
 
-void *__wrap_malloc(size_t size);
+void *__wrap_malloc(size_t size); /* NOLINT(*-reserved-identifier) */
 
-void *__wrap_realloc(void *ptr, size_t size);
+void *__wrap_realloc(void *ptr, size_t size); /* NOLINT(*-reserved-identifier) */
 
-int __wrap_connect(int sockfd, const struct sockaddr *addr, __socklen_t addrlen);
+int __wrap_connect(int sockfd, const struct sockaddr *addr, __socklen_t addrlen); /* NOLINT(*-reserved-identifier) */
 
-ssize_t __wrap_recv(int fd, void *buf, size_t len, int flags);
+ssize_t __wrap_recv(int fd, void *buf, size_t len, int flags); /* NOLINT(*-reserved-identifier) */
 
-ssize_t __wrap_send(int fd, const void *buf, size_t n, int flags);
+ssize_t __wrap_send(int fd, const void *buf, size_t n, int flags); /* NOLINT(*-reserved-identifier) */
 
 #pragma clang diagnostic pop
 

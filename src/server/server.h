@@ -16,7 +16,7 @@ extern SOCKET *serverListenSocket;
 
 extern volatile int serverRun;
 
-extern void serverSetup(SOCKET *sockets);
+extern void serverSetup(const SOCKET *sockets);
 
 extern SOCKET *serverGetListenSocketArray(void);
 
@@ -32,7 +32,7 @@ extern void serverDeferredSocketRemove(SOCKET socket);
 
 extern char handleDir(SOCKET clientSocket, char *webPath, char *absolutePath, char type, PlatformFileStat *st);
 
-extern char handleFile(SOCKET clientSocket, const char *header, char *webPath, char *absolutePath, char httpType,
+extern char handleFile(SOCKET clientSocket, const char *header, char *webPath, const char *absolutePath, char httpType,
                        PlatformFileStat *st);
 
 extern char handlePath(SOCKET clientSocket, const char *header, char *webPath);

@@ -52,7 +52,7 @@ extern void uriDetailsFree(UriDetails *details);
 extern char *uriDetailsGetHostAddr(UriDetails *details);
 
 /**
- * Get the port number in a URI as a unsigned 16-bit number
+ * Get the port number in a URI as an unsigned 16-bit number
  * @param details The UriDetails to convert the port from
  * @return The port number or 0 on error
  */
@@ -70,7 +70,7 @@ extern UriScheme uriDetailsGetScheme(const UriDetails *details);
  * @param self In: The UriDetails to get information from
  * @param socketAddress Out: The socketAddress union to populate
  * @param scheme In: The scheme to assume if that information is absent from 'self' or 'SCHEME_UNKNOWN'
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  */
 extern const char *uriDetailsCreateSocketAddress(UriDetails *self, SocketAddress *socketAddress, unsigned short scheme);
 
@@ -88,7 +88,7 @@ extern void uriPathCombine(char *output, const char *path1, const char *path2);
  * Get the name on the end of the path
  * @param path The path to get the end of
  * @return The end of the path on success or NULL on error
- * @remark Depending on circumstances returned pointer could be either be a sub-string or it's own heap allocation.
+ * @remark Depending on circumstances returned pointer could be either be a sub-string or its own heap allocation.
  * In case of the latter the caller must free the allocation itself. Check for and handle this condition like so:
  * @code
  * char *l = uriPathLast(p);

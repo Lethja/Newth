@@ -1,6 +1,8 @@
 #ifndef NEW_TH_SIGNAL_H
 #define NEW_TH_SIGNAL_H
 
+/* ReSharper disable CppUnusedIncludeDirective */
+
 #include "../platform/platform.h"
 
 #pragma clang diagnostic push

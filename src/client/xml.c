@@ -13,10 +13,10 @@ static char *XmlElementGetAttributes(const char *element) {
 
 	i = &p[1];
 	while (*i == ' ')
-		++i; /* Jump over any leading whitespace before the Xml element name */
+		++i; /* Jump over any leading whitespace before the XML element name */
 
-	if (!((i = strchr(i, ' '))) || i > e) /* Find the end of the Xml element name */
-		return NULL;  /* if there is no spaces between i and e then attributes are impossible */
+	if (!((i = strchr(i, ' '))) || i > e) /* Find the end of the XML element name */
+		return NULL;  /* if there is no spaces between variable i and e then attributes are impossible */
 
 	++i, s = (char *) i, len = 0;
 	while (i < e) /* Count the length of the substring */

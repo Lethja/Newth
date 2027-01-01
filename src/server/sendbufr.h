@@ -28,7 +28,7 @@ size_t sendBufferFlush(SendBuffer *self);
  * Free any and all memory allocations held by this socket buffer in the case on an unrecoverable connection error
  * @param self In: the socket buffer to free resources from
  */
-void sendBufferFailFree(SendBuffer *self);
+void sendBufferFailFree(const SendBuffer *self);
 
 /**
  * Create a socket buffer to send data on

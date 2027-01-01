@@ -61,7 +61,7 @@ typedef struct RecvBuffer {
  * Read data out of the socket and append to the buffer
  * @param self The buffer to start or append more network data into the buffer of
  * @param len The length of the network data to fetch
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  * @remark The length serves as a maximum amount of data to request.
  * It's possible for the actual length of data returned to be less including zero. If the exact amount of data appended
  * is important then subtract RecvBuffer.len after calling this function by what it was before to get appended bytes.
@@ -78,7 +78,7 @@ void recvBufferClear(RecvBuffer *self);
  * Connect to the ServerSocket
  * @param self Attempt to establish a connection to a recvBuffers serverAddress property.
  * The socket will be stored in serverSocket if successful
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  */
 const char *recvBufferConnect(const RecvBuffer *self);
 
@@ -120,7 +120,7 @@ void recvBufferFailFree(const RecvBuffer *self);
  * @param buf The character buffer to fetch into
  * @param pos The position in the buffer to fetch from
  * @param len The length of the buffer to write into including the null terminator
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  */
 const char *recvBufferFetch(const RecvBuffer *self, char *buf, PlatformFileOffset pos, size_t len);
 
@@ -140,7 +140,7 @@ PlatformFileOffset recvBufferFind(const RecvBuffer *self, PlatformFileOffset pos
  * @param token In: The data to match
  * @param len In: The length of the data to match
  * @param ditched Optional Out: The amount of bytes that have been ditched
- * @return NULL on match, user friendly error message otherwise
+ * @return NULL on match, user-friendly error message otherwise
  * @remark The buffer will be consumed up to the first matched instance,
  * if no match is found the entire buffer will be consumed! Use this function with caution.
  */
@@ -152,17 +152,17 @@ const char *recvBufferFindAndDitch(RecvBuffer *self, const char *token, size_t l
  * @param token In: The data to match
  * @param len In: The length of the data to match
  * @param max In: Roughly the maximum length the buffer can grow to before giving up and returning
- * @return NULL on match, user friendly error message otherwise
+ * @return NULL on match, user-friendly error message otherwise
  * @remark The buffer will be appended to the first matched instance,
  * if no match is found or the buffer reaches the maximum size allowed
- * then the entire buffer up to that point will stored in memory for further parsing.
+ * then the entire buffer up to that point will be stored in memory for further parsing.
  */
 const char *recvBufferFindAndFetch(RecvBuffer *self, const char *token, size_t len, size_t max);
 
 /**
  * Attempt to reconnect to the ServerSocket, useful if the connection has been closed due to inactivity
  * @param self The RecvBuffer to reconnect the remote part to
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  */
 const char *recvBufferReconnect(RecvBuffer *self);
 
@@ -188,10 +188,10 @@ RecvBuffer recvBufferNew(SOCKET serverSocket, SocketAddress serverAddress, int o
 /**
  * Create a socket buffer to receive data on from a socket address.
  * A socket will be connected as part of the creation process
- * @param self In: The buffer to setup
+ * @param self In: The buffer to set up
  * @param serverAddress In: The address this buffer should manage
  * @param options In: The options to set on the new socketBuffer
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  * @note One socket buffer per socket/address
  */
 const char *recvBufferNewFromSocketAddress(RecvBuffer *self, SocketAddress serverAddress, int options);
@@ -199,23 +199,23 @@ const char *recvBufferNewFromSocketAddress(RecvBuffer *self, SocketAddress serve
 /**
  * Create a socket buffer to receive data on from a URI.
  * A socket will be connected as part of the creation process
- * @param self In: The buffer to setup
+ * @param self In: The buffer to set up
  * @param uri In: The URI to connect to
  * @param options In: The options to set on the new socketBuffer
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  * @note One socket buffer per socket/address
- * @note Path an query sections of a uri will not be handled in any special way by the buffer
+ * @note Path and query sections of a uri will not be handled in any special way by the buffer
  */
 const char *recvBufferNewFromUri(RecvBuffer *self, const char *uri, int options);
 
 /**
  * Create a socket buffer to receive data on from a UriDetails.
- * @param self In: The buffer to setup
+ * @param self In: The buffer to set up
  * @param detail In: The URI to connect to
  * @param options In: The options to set on the new socketBuffer
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  * @note One socket buffer per socket/address
- * @note Path an query sections of a detail struct will not be handled in any special way by the buffer
+ * @note Path and query sections of a detail struct will not be handled in any special way by the buffer
  */
 const char *recvBufferNewFromUriDetails(RecvBuffer *self, void *detail, int options);
 
@@ -225,12 +225,12 @@ const char *recvBufferNewFromUriDetails(RecvBuffer *self, void *detail, int opti
  * @param data The data to send
  * @param n The size of the data in bytes
  * @param flags Send flags as per system documentation
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  */
 const char *recvBufferSend(RecvBuffer *self, const void *data, size_t n, int flags);
 
 /**
- * Set this buffer to receive a http data request where length of the data is determined by the HTTP 1.1 chunk standard
+ * Set this buffer to receive the http data request where length of the data is determined by the HTTP 1.1 chunk standard
  * @param self The buffer to set in chunk length mode
  */
 void recvBufferSetLengthChunk(RecvBuffer *self);
@@ -255,7 +255,7 @@ void recvBufferSetLengthKnown(RecvBuffer *self, PlatformFileOffset length);
 
 /**
  * Set this buffer to receive a request where the end of the data is determined by a token
- * @param self The buffer to set to an known data length state
+ * @param self The buffer to set to a known data length state
  * @param token The token to represent the end of the data buffer
  * @param length The length of the token string to match
  */
@@ -263,7 +263,7 @@ void recvBufferSetLengthToken(RecvBuffer *self, const char *token, size_t length
 
 /**
  * Set this buffer to receive a request where the length of data is not known
- * @param self The buffer to set to an known data length state
+ * @param self The buffer to set to a known data length state
  * @param limit The maximum size the buffer can grow to
  */
 void recvBufferSetLengthUnknown(RecvBuffer *self, size_t limit);

@@ -1,6 +1,8 @@
 #ifndef NEW_DL_QUEUE_H
 #define NEW_DL_QUEUE_H
 
+/* ReSharper disable CppUnusedIncludeDirective */
+
 #include "io.h"
 #include "site.h"
 
@@ -148,6 +150,6 @@ const char *queueEntryDownloadUpdate(QueueEntry *entry);
  * @param path The path to get the end of the uri from
  * @return A string of the URI on success otherwise NULL
  */
-char *queueEntryGetUri(Site *site, char *path);
+char *queueEntryGetUri(const Site *site, char *path);
 
 #endif /* NEW_DL_QUEUE_H */

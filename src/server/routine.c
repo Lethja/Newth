@@ -7,8 +7,8 @@
 #include "server.h"
 
 size_t DirectoryRoutineContinue(Routine *self) {
-	const size_t max = 10;
-	size_t bytesWrite = 0, i, pathLen = strlen(self->webPath);
+	const size_t max = 10, pathLen = strlen(self->webPath);
+	size_t bytesWrite = 0, i;
 	PlatformDirEntry *entry;
 	char *buffer = NULL;
 
@@ -38,7 +38,7 @@ size_t DirectoryRoutineContinue(Routine *self) {
 
 				/* Append '/' on the end of directory entries */
 				if (platformDirEntryIsDirectory(entry, self->type.dir.directory, NULL)) {
-					size_t len = strlen(pathBuf);
+					const size_t len = strlen(pathBuf);
 					pathBuf[len] = '/', pathBuf[len + 1] = '\0';
 				}
 
@@ -82,7 +82,7 @@ size_t DirectoryRoutineContinue(Routine *self) {
 	return bytesWrite;
 }
 
-Routine DirectoryRoutineNew(SendBuffer socketBuffer, PlatformDir *dir, const char *webPath) {
+Routine DirectoryRoutineNew(const SendBuffer socketBuffer, PlatformDir *dir, const char *webPath) {
 	size_t i;
 	Routine self;
 
@@ -98,12 +98,11 @@ Routine DirectoryRoutineNew(SendBuffer socketBuffer, PlatformDir *dir, const cha
 	return self;
 }
 
-void DirectoryRoutineFree(DirectoryRoutine *self) {
+void DirectoryRoutineFree(const DirectoryRoutine *self) {
 	platformDirClose(self->directory);
 }
 
-Routine FileRoutineNew(SendBuffer socketBuffer, FILE *file, PlatformFileOffset start, PlatformFileOffset end,
-                       char webPath[FILENAME_MAX]) {
+Routine FileRoutineNew(const SendBuffer socketBuffer, FILE *file, const PlatformFileOffset start, const PlatformFileOffset end, char webPath[FILENAME_MAX]) {
 	Routine self;
 
 	self.type.file.file = file, self.type.file.start = start, self.type.file.end = end;
@@ -119,8 +118,8 @@ size_t FileRoutineContinue(Routine *self) {
 	size_t bytesRead, bytesWrite;
 	char buffer[SB_DATA_SIZE];
 
-	PlatformFileOffset currentPosition = platformFileTell(self->type.file.file);
-	PlatformFileOffset remaining = self->type.file.end - currentPosition;
+	const PlatformFileOffset currentPosition = platformFileTell(self->type.file.file);
+	const PlatformFileOffset remaining = self->type.file.end - currentPosition;
 
 	bytesRead = platformFileRead(buffer, 1, (size_t) (remaining < SB_DATA_SIZE ? remaining : SB_DATA_SIZE),
 	                             self->type.file.file);
@@ -140,11 +139,11 @@ size_t FileRoutineContinue(Routine *self) {
 	return bytesWrite;
 }
 
-void FileRoutineFree(FileRoutine *self) {
+void FileRoutineFree(const FileRoutine *self) {
 	platformFileClose(self->file);
 }
 
-char RoutineArrayAdd(RoutineArray *self, Routine fileRoutine) {
+char RoutineArrayAdd(RoutineArray *self, const Routine fileRoutine) {
 	Routine *array;
 
 	++self->size;
@@ -156,14 +155,16 @@ char RoutineArrayAdd(RoutineArray *self, Routine fileRoutine) {
 	if (!self->array)
 		return 1;
 
-	array = (Routine *) self->array;
+	array = self->array;
 	memcpy(&array[self->size - 1], &fileRoutine, sizeof(Routine));
 
 	return 0;
 }
 
-static inline void RoutineArrayDelIdx(RoutineArray *self, size_t idx) {
-	Routine *array = (Routine *) self->array, *routine = &array[idx];
+static inline void RoutineArrayDelIdx(RoutineArray *self, const size_t idx) {
+	Routine *array = self->array;
+	const Routine *routine = &array[idx];
+
 	if (routine->state & TYPE_ROUTINE_FILE)
 		FileRoutineFree(&array[idx].type.file);
 	else if (routine->state & TYPE_ROUTINE_DIR)
@@ -180,9 +181,9 @@ static inline void RoutineArrayDelIdx(RoutineArray *self, size_t idx) {
 		free(self->array);
 }
 
-char RoutineArrayDelSocket(RoutineArray *self, SOCKET socket) {
+char RoutineArrayDelSocket(RoutineArray *self, const SOCKET socket) {
 	size_t i;
-	Routine *array = (Routine *) self->array;
+	const Routine *array = self->array;
 
 	for (i = 0; i < self->size; i++) {
 		if (array[i].socketBuffer.clientSocket != socket)
@@ -195,9 +196,9 @@ char RoutineArrayDelSocket(RoutineArray *self, SOCKET socket) {
 	return 0;
 }
 
-char RoutineArrayDel(RoutineArray *self, Routine *routine) {
+char RoutineArrayDel(RoutineArray *self, const Routine *routine) {
 	size_t i;
-	Routine *array = (Routine *) self->array;
+	const Routine *array = self->array;
 
 	for (i = 0; i < self->size; i++) {
 		if (&array[i] != routine)
@@ -210,10 +211,10 @@ char RoutineArrayDel(RoutineArray *self, Routine *routine) {
 	return 0;
 }
 
-Routine RoutineNew(SendBuffer socketBuffer, const char *webPath) {
+Routine RoutineNew(const SendBuffer socketBuffer, const char *webPath) {
 	size_t i;
+	Routine self = {0};
 
-	Routine self;
 	self.state = TYPE_ROUTINE | STATE_FLUSH, self.socketBuffer = socketBuffer;
 
 	for (i = 0; i < FILENAME_MAX; ++i) {
@@ -227,7 +228,7 @@ Routine RoutineNew(SendBuffer socketBuffer, const char *webPath) {
 
 void RoutineTick(RoutineArray *routineArray) {
 	SOCKET i;
-	Routine *routines = (Routine *) routineArray->array;
+	Routine *routines = routineArray->array;
 
 	for (i = 0; i < routineArray->size; ++i) {
 		Routine *routine = &routines[i];
@@ -236,32 +237,32 @@ void RoutineTick(RoutineArray *routineArray) {
 		switch (routine->state) {
 			case STATE_DEFER | TYPE_ROUTINE:
 			case STATE_DEFER | TYPE_ROUTINE_FILE:
-			case STATE_DEFER | TYPE_ROUTINE_DIR:
+			case STATE_DEFER | TYPE_ROUTINE_DIR: {
 				if (serverDeferredSocketExists(routine->socketBuffer.clientSocket))
 					continue;
-				else {
-					if (routine->socketBuffer.options & SOC_BUF_ERR_FAIL)
-						routine->state |= STATE_FAIL;
-					else {
-						size_t sent = sendBufferFlush(&routine->socketBuffer);
-						if (sent == 0 || routine->socketBuffer.options & SOC_BUF_ERR_FAIL)
-							routine->state |= STATE_FAIL;
-						else if (routine->socketBuffer.options & SOC_BUF_ERR_FULL)
-							break;
-						else
-							routine->state |= STATE_FLUSH;
-					}
 
-					routine->state &= ~STATE_DEFER;
-					break;
+				if (routine->socketBuffer.options & SOC_BUF_ERR_FAIL)
+					routine->state |= STATE_FAIL;
+				else {
+					const size_t sent = sendBufferFlush(&routine->socketBuffer);
+					if (sent == 0 || routine->socketBuffer.options & SOC_BUF_ERR_FAIL)
+						routine->state |= STATE_FAIL;
+					else if (routine->socketBuffer.options & SOC_BUF_ERR_FULL)
+						break;
+					else
+						routine->state |= STATE_FLUSH;
 				}
+
+				routine->state &= ~STATE_DEFER;
+				break;
+			}
 
 			case STATE_FLUSH | TYPE_ROUTINE:
 			case STATE_FLUSH | TYPE_ROUTINE_FILE:
 			case STATE_FLUSH | TYPE_ROUTINE_DIR:
 				if (routine->socketBuffer.buffer) {
-					size_t sent = sendBufferFlush(&routine->socketBuffer);
-					if (sent == 0 && (routine->socketBuffer.options & SOC_BUF_ERR_FAIL))
+					const size_t sent = sendBufferFlush(&routine->socketBuffer);
+					if (sent == 0 && routine->socketBuffer.options & SOC_BUF_ERR_FAIL)
 						routine->state |= STATE_FAIL, routine->state &= ~STATE_FLUSH;
 				} else
 					routine->state |= STATE_CONTINUE, routine->state &= ~STATE_FLUSH;
@@ -320,6 +321,7 @@ void RoutineTick(RoutineArray *routineArray) {
 				serverDeferredSocketRemove(routine->socketBuffer.clientSocket);
 				sendBufferFailFree(&routine->socketBuffer);
 				RoutineArrayDel(routineArray, routine);
+			default:
 				break;
 		}
 		#pragma endregion
