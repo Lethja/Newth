@@ -44,6 +44,10 @@ extern void *__real_realloc(void *ptr, size_t size); /* NOLINT(*-reserved-identi
 
 extern ssize_t *__real_recv(int fd, void *buf[], size_t len, int flags); /* NOLINT(*-reserved-identifier) */
 
+#if defined(__GLIBC__)
+extern ssize_t __real___recv_chk(int fd, void *buf, size_t len, size_t buflen, int flags); /* NOLINT(*-reserved-identifier) */
+#endif
+
 extern ssize_t *__real_send(int fd, const void *buf, size_t n, int flags); /* NOLINT(*-reserved-identifier) */
 
 extern void __real_free(void *ptr); /* NOLINT(*-reserved-identifier) */
@@ -158,6 +162,15 @@ ssize_t __wrap_recv(const int fd, void *buf, const size_t len, const int flags) 
 
 	return (ssize_t) __real_recv(fd, buf, len, flags);
 }
+
+#if defined(__GLIBC__)
+ssize_t __wrap___recv_chk(const int fd, void *buf, const size_t len, const size_t buflen, const int flags) {
+	if ((mockOptions & MOCK_RECEIVE) && len <= buflen)
+		return __wrap_recv(fd, buf, len, flags);
+
+	return __real___recv_chk(fd, buf, len, buflen, flags);
+}
+#endif
 
 ssize_t __wrap_send(int fd, const void *buf, size_t n, int flags) {
 	if (mockOptions & MOCK_SEND) {
