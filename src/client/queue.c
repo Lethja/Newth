@@ -13,11 +13,11 @@ void (*queueCallBackTotalSize)(QueueEntry *, PlatformFileOffset) = NULL;
 
 #pragma endregion
 
-unsigned long queueEntryArrayFindNth(QueueEntryArray *array, QueueEntry *entry) {
+unsigned long queueEntryArrayFindNth(const QueueEntryArray *array, const QueueEntry *entry) {
 	unsigned long i;
 
 	for (i = 0; i < array->len; ++i) {
-		QueueEntry *it = &array->entry[i];
+		const QueueEntry *it = &array->entry[i];
 		if (it->destinationSite == entry->destinationSite && it->sourceSite == entry->sourceSite &&
 		    strcmp(it->destinationPath, entry->destinationPath) == 0 && strcmp(it->sourcePath, entry->sourcePath) == 0)
 			return i;
@@ -26,17 +26,17 @@ unsigned long queueEntryArrayFindNth(QueueEntryArray *array, QueueEntry *entry) 
 	return -1;
 }
 
-static inline QueueEntry *EntrySearch(QueueEntryArray *array, QueueEntry *entry) {
-	unsigned long i = queueEntryArrayFindNth(array, entry);
+static inline QueueEntry *EntrySearch(const QueueEntryArray *array, const QueueEntry *entry) {
+	const unsigned long i = queueEntryArrayFindNth(array, entry);
 	return i == -1 ? NULL : &array->entry[i];
 }
 
-const char *queueEntryNewFromPath(QueueEntry *self, SiteArray *array, const char *source, const char *destination) {
+const char *queueEntryNewFromPath(QueueEntry *self, const SiteArray *array, const char *source, const char *destination) {
 	char *src, *dst;
 	Site *srcSite, *dstSite;
 	UriDetails details;
 
-	if (!(src = siteArrayUserPathResolve(array, source, 0)))
+	if (!((src = siteArrayUserPathResolve(array, source, 0))))
 		return ErrAddressNotUnderstood;
 
 	dst = destination ? siteArrayUserPathResolve(array, destination, 1) : NULL;
@@ -57,7 +57,7 @@ const char *queueEntryNewFromPath(QueueEntry *self, SiteArray *array, const char
 	return NULL;
 }
 
-const char *queueEntryArrayRemove(QueueEntryArray **queueEntryArray, QueueEntry *entry) {
+const char *queueEntryArrayRemove(QueueEntryArray **queueEntryArray, const QueueEntry *entry) {
 	QueueEntryArray *array = *queueEntryArray;
 	unsigned long i, m;
 
@@ -79,14 +79,14 @@ const char *queueEntryArrayRemove(QueueEntryArray **queueEntryArray, QueueEntry 
 	return NULL;
 }
 
-const char *queueEntryArrayAppend(QueueEntryArray **queueEntryArray, QueueEntry *entry) {
+const char *queueEntryArrayAppend(QueueEntryArray **queueEntryArray, const QueueEntry *entry) {
 	QueueEntryArray *array = *queueEntryArray;
 
 	if (!array) {
-		if (!(array = malloc(sizeof(QueueEntryArray))))
+		if (!((array = malloc(sizeof(QueueEntryArray)))))
 			return strerror(errno);
 
-		if (!(array->entry = malloc(sizeof(QueueEntry)))) {
+		if (!((array->entry = malloc(sizeof(QueueEntry))))) {
 			free(array);
 			return strerror(errno);
 		}
@@ -109,16 +109,16 @@ const char *queueEntryArrayAppend(QueueEntryArray **queueEntryArray, QueueEntry 
 	return NULL;
 }
 
-const char *queueEntryArraySearch(QueueEntryArray *array, QueueEntryArray **found, const char *search) {
+const char *queueEntryArraySearch(const QueueEntryArray *array, QueueEntryArray **found, const char *search) {
 	unsigned long i;
 
-	if ((i = strtol(search, NULL, 10)) && !errno) {
+	if (((i = strtol(search, NULL, 10))) && !errno) {
 		if (i < array->len)
 			return queueEntryArrayAppend(found, &array->entry[i]);
 	} else {
 		const char *e;
 		for (i = 0; i < array->len; ++i) {
-			QueueEntry *entry = &array->entry[i];
+			const QueueEntry *entry = &array->entry[i];
 			char *uri = queueEntryGetUri(entry->sourceSite, entry->sourcePath);
 
 			if (uri) {
@@ -135,7 +135,6 @@ const char *queueEntryArraySearch(QueueEntryArray *array, QueueEntryArray **foun
 				if (e) {
 					if ((e = queueEntryArrayAppend(found, entry)))
 						return e;
-					continue;
 				}
 			}
 		}
@@ -144,7 +143,7 @@ const char *queueEntryArraySearch(QueueEntryArray *array, QueueEntryArray **foun
 	return NULL;
 }
 
-void queueEntryFree(QueueEntry *queueEntry) {
+void queueEntryFree(const QueueEntry *queueEntry) {
 	if (queueEntry->destinationPath)
 		free(queueEntry->destinationPath);
 	if (queueEntry->sourcePath)
@@ -201,7 +200,7 @@ const char *queueEntryDownloadNoClobber(QueueEntry *entry) {
 		return ErrQueueEntryNotReady;
 
 	to = entry->destinationSite, toPath = entry->destinationPath;
-	if (!(toMeta = siteStatOpenMeta(to, toPath)))
+	if (!((toMeta = siteStatOpenMeta(to, toPath))))
 		return ErrUnableToResolvePath;
 
 	/* A file exists, skip */
@@ -215,7 +214,7 @@ const char *queueEntryDownloadNoClobber(QueueEntry *entry) {
 	if ((e = siteFileOpenRead(from, fromPath, -1, -1)))
 		return e;
 
-	if (!(fromMeta = siteFileOpenMeta(from)) || fromMeta->type == SITE_FILE_TYPE_UNKNOWN || !fromMeta->name) {
+	if (!((fromMeta = siteFileOpenMeta(from))) || fromMeta->type == SITE_FILE_TYPE_UNKNOWN || !fromMeta->name) {
 		siteFileClose(from);
 		return ErrHeaderNotFound;
 	}
@@ -238,7 +237,7 @@ const char *queueEntryDownloadNoClobber(QueueEntry *entry) {
 
 	while ((i = siteFileRead(from, buf, SB_DATA_SIZE))) {
 		if (i != -1) {
-			time_t now = time(NULL);
+			const time_t now = time(NULL);
 
 			if (siteFileWrite(to, buf, i) != -1) {
 				if (queueCallbackProgress && now > last)
@@ -249,7 +248,9 @@ const char *queueEntryDownloadNoClobber(QueueEntry *entry) {
 
 			siteFileClose(from), siteFileClose(to);
 			goto queueEntryDownloadNoClobber_Failed;
-		} else if (siteFileAtEnd(from))
+		}
+
+		if (siteFileAtEnd(from))
 			break;
 
 		siteFileClose(from), siteFileClose(to);
@@ -286,7 +287,7 @@ const char *queueEntryDownloadMirror(QueueEntry *entry) {
 		return ErrQueueEntryNotReady;
 
 	to = entry->destinationSite, toPath = entry->destinationPath;
-	if (!(toMeta = siteStatOpenMeta(to, toPath)))
+	if (!((toMeta = siteStatOpenMeta(to, toPath))))
 		return ErrUnableToResolvePath;
 
 	siteFileMetaFree(toMeta), free(toMeta);
@@ -295,7 +296,7 @@ const char *queueEntryDownloadMirror(QueueEntry *entry) {
 	if ((e = siteFileOpenRead(from, fromPath, -1, -1)))
 		return e;
 
-	if (!(fromMeta = siteFileOpenMeta(from)) || fromMeta->type == SITE_FILE_TYPE_UNKNOWN || !fromMeta->name) {
+	if (!((fromMeta = siteFileOpenMeta(from))) || fromMeta->type == SITE_FILE_TYPE_UNKNOWN || !fromMeta->name) {
 		siteFileClose(from);
 		return ErrHeaderNotFound;
 	}
@@ -318,7 +319,7 @@ const char *queueEntryDownloadMirror(QueueEntry *entry) {
 
 	while ((i = siteFileRead(from, buf, SB_DATA_SIZE))) {
 		if (i != -1) {
-			time_t now = time(NULL);
+			const time_t now = time(NULL);
 
 			if (siteFileWrite(to, buf, i) != -1) {
 				if (queueCallbackProgress && now > last)
@@ -329,7 +330,9 @@ const char *queueEntryDownloadMirror(QueueEntry *entry) {
 
 			siteFileClose(from), siteFileClose(to);
 			goto queueEntryDownloadMirror_Failed;
-		} else if (siteFileAtEnd(from))
+		}
+
+		if (siteFileAtEnd(from))
 			break;
 
 		siteFileClose(from), siteFileClose(to);
@@ -366,14 +369,14 @@ const char *queueEntryDownloadUpdate(QueueEntry *entry) {
 		return ErrQueueEntryNotReady;
 
 	to = entry->destinationSite, toPath = entry->destinationPath;
-	if (!(toMeta = siteStatOpenMeta(to, toPath)))
+	if (!((toMeta = siteStatOpenMeta(to, toPath))))
 		return ErrUnableToResolvePath;
 
 	from = entry->sourceSite, fromPath = entry->sourcePath;
 
 	/* A file exists, check if the source is newer */
 	if (toMeta->type != SITE_FILE_TYPE_NOTHING) {
-		if ((fromMeta = siteStatOpenMeta(from, fromPath)) && fromMeta->type != SITE_FILE_TYPE_NOTHING) {
+		if (((fromMeta = siteStatOpenMeta(from, fromPath))) && fromMeta->type != SITE_FILE_TYPE_NOTHING) {
 			if (platformTimeStructCompare(toMeta->modifiedDate, fromMeta->modifiedDate) >= 0) {
 				entry->state = (char) ((entry->state | QUEUE_STATE_FINISHED) & ~QUEUE_STATE_QUEUED);
 				siteFileMetaFree(fromMeta), free(fromMeta);
@@ -387,7 +390,7 @@ const char *queueEntryDownloadUpdate(QueueEntry *entry) {
 	if ((e = siteFileOpenRead(from, fromPath, -1, -1)))
 		return e;
 
-	if (!(fromMeta = siteFileOpenMeta(from)) || fromMeta->type == SITE_FILE_TYPE_UNKNOWN || !fromMeta->name) {
+	if (!((fromMeta = siteFileOpenMeta(from))) || fromMeta->type == SITE_FILE_TYPE_UNKNOWN || !fromMeta->name) {
 		siteFileClose(from);
 		return ErrHeaderNotFound;
 	}
@@ -410,7 +413,7 @@ const char *queueEntryDownloadUpdate(QueueEntry *entry) {
 
 	while ((i = siteFileRead(from, buf, SB_DATA_SIZE))) {
 		if (i != -1) {
-			time_t now = time(NULL);
+			const time_t now = time(NULL);
 
 			if (siteFileWrite(to, buf, i) != -1) {
 				if (queueCallbackProgress && now > last)
@@ -421,7 +424,9 @@ const char *queueEntryDownloadUpdate(QueueEntry *entry) {
 
 			siteFileClose(from), siteFileClose(to);
 			goto queueEntryDownloadUpdate_Failed;
-		} else if (siteFileAtEnd(from))
+		}
+
+		if (siteFileAtEnd(from))
 			break;
 
 		siteFileClose(from), siteFileClose(to);

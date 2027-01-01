@@ -1,6 +1,7 @@
 #ifndef NEW_DL_XML_H
 #define NEW_DL_XML_H
 
+/* ReSharper disable once CppUnusedIncludeDirective */
 #include "../platform/platform.h"
 
 /**

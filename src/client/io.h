@@ -59,7 +59,7 @@ enum SocketAddressFlags {
  * @return NULL on success, user friendly error message otherwise
  * @note On success parameter 'sock' should be closed before going out of scope
  */
-extern char *ioCreateSocketFromSocketAddress(SocketAddress *self, SOCKET *sock);
+extern char *ioCreateSocketFromSocketAddress(const SocketAddress *self, SOCKET *sock);
 
 /**
  * Convert hex string into a number

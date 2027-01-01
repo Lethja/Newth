@@ -62,7 +62,7 @@ long siteArrayActiveGetWriteNth(const SiteArray *self) {
 	return self->activeWrite;
 }
 
-Site *siteArrayGet(const SiteArray *self, long id) {
+Site *siteArrayGet(const SiteArray *self, const long id) {
 	if (id < 0 || id >= self->len || !self->array)
 		return NULL;
 
@@ -71,6 +71,7 @@ Site *siteArrayGet(const SiteArray *self, long id) {
 
 /**
  * Find a site that serve this a URI based on resolved address
+ * @param self The pointer array of all the sites this session has open
  * @param uri The full URI to resolve
  * @return Site ID on success -1 on failure
  */
@@ -99,7 +100,8 @@ static inline long SiteArrayGetByUriHostNth(const SiteArray *self, const char *u
 	{
 		long i;
 		for (i = 0; i < self->len; ++i) {
-			Site *site = &self->array[i];
+			const Site *site = &self->array[i];
+
 			if (type == site->type) {
 				switch (type) {
 					case SITE_FILE: /* Any file scheme site is valid */
@@ -154,7 +156,7 @@ long siteArrayGetFromInputNth(const SiteArray *self, const char *input) {
 }
 
 Site *siteArrayGetByUriHost(const SiteArray *self, const char *uri) {
-	long i = SiteArrayGetByUriHostNth(self, uri);
+	const long i = SiteArrayGetByUriHostNth(self, uri);
 	return i >= 0 ? &self->array[i] : NULL;
 }
 
@@ -180,7 +182,7 @@ void siteArrayActiveSetWrite(SiteArray *self, Site *site) {
 	}
 }
 
-const char *siteArrayActiveSetNth(SiteArray *self, long siteNumber) {
+const char *siteArrayActiveSetNth(SiteArray *self, const long siteNumber) {
 	if (siteNumber >= self->len)
 		return ErrInvalidSite;
 
@@ -188,7 +190,7 @@ const char *siteArrayActiveSetNth(SiteArray *self, long siteNumber) {
 	return NULL;
 }
 
-const char *siteArrayActiveSetWriteNth(SiteArray *self, long siteNumber) {
+const char *siteArrayActiveSetWriteNth(SiteArray *self, const long siteNumber) {
 	if (siteNumber >= self->len)
 		return ErrInvalidSite;
 
@@ -196,7 +198,7 @@ const char *siteArrayActiveSetWriteNth(SiteArray *self, long siteNumber) {
 	return NULL;
 }
 
-char siteArrayNthMounted(const SiteArray *self, long siteNumber) {
+char siteArrayNthMounted(const SiteArray *self, const long siteNumber) {
 	if (siteNumber < 0 || siteNumber >= self->len)
 		return 0;
 	return 1;
@@ -209,29 +211,29 @@ char *siteArrayInit(SiteArray *self) {
 	return siteArrayAdd(self, &file);
 }
 
-void siteArrayFree(SiteArray *self) {
+void siteArrayFree(const SiteArray *self) {
 	int i;
 	for (i = 0; i < self->len; ++i)
 		siteFree(&self->array[i]);
 	free(self->array);
 }
 
-char *siteArrayAdd(SiteArray *self, Site *site) {
+char *siteArrayAdd(SiteArray *self, const Site *site) {
 	void *p;
 
-	if (!(p = self->array ? realloc(self->array, sizeof(Site) * (self->len + 1)) : malloc(sizeof(Site))))
+	if (!((p = self->array ? realloc(self->array, sizeof(Site) * (self->len + 1)) : malloc(sizeof(Site)))))
 		return strerror(errno);
 
 	self->array = p, ++self->len, memcpy(&self->array[self->len - 1], site, sizeof(Site));
 	return NULL;
 }
 
-void siteArrayRemoveNth(SiteArray *self, long n) {
+void siteArrayRemoveNth(SiteArray *self, const long n) {
 	if (self->len - 1 >= n) {
 		void *p;
 
 		memmove(&self->array[n], &self->array[n + 1], sizeof(Site) * (self->len - n - 1)), --self->len;
-		if (!(p = realloc(self->array, sizeof(Site) * (self->len + 1))))
+		if (!((p = realloc(self->array, sizeof(Site) * (self->len + 1)))))
 			return;
 
 		self->array = p;
@@ -266,9 +268,9 @@ Site *siteArrayPtr(const SiteArray *self, long *length) {
 
 #pragma region Memory Functions
 
-void siteFileMetaFree(SiteFileMeta *meta) {
+void siteFileMetaFree(const SiteFileMeta *meta) {
 	if (meta->name) {
-		if (!meta->path || (meta->name < meta->path || meta->name > &meta->path[strlen(meta->path) + 1]))
+		if (!meta->path || meta->name < meta->path || meta->name > &meta->path[strlen(meta->path) + 1])
 			free(meta->name);
 	}
 
@@ -280,7 +282,7 @@ void siteFileMetaFree(SiteFileMeta *meta) {
 }
 
 void siteDirectoryEntryFree(void *entry) {
-	SiteFileMeta *e = (SiteFileMeta *) entry;
+	SiteFileMeta *e = entry;
 	siteFileMetaFree(e);
 	free(e);
 }
@@ -289,10 +291,10 @@ void siteDirectoryEntryFree(void *entry) {
 
 #pragma region Site Base Functions
 
-const char *siteNew(Site *site, enum SiteType type, const char *path) {
+const char *siteNew(Site *site, const enum SiteType type, const char *path) {
 	memset(site, 0, sizeof(Site));
 
-	switch ((site->type = type)) {
+	switch (site->type = type) {
 		case SITE_FILE:
 			return fileSiteSchemeNew(&site->site.file, path);
 		case SITE_HTTP:
@@ -310,10 +312,12 @@ void siteFree(Site *self) {
 		case SITE_HTTP:
 			httpSiteSchemeFree(&self->site.http);
 			break;
+		default:
+			break;
 	}
 }
 
-char *siteWorkingDirectoryGet(Site *self) {
+char *siteWorkingDirectoryGet(const Site *self) {
 	switch (self->type) {
 		case SITE_FILE:
 			return fileSiteSchemeWorkingDirectoryGet(&self->site.file);
@@ -324,7 +328,7 @@ char *siteWorkingDirectoryGet(Site *self) {
 	}
 }
 
-int siteWorkingDirectorySet(Site *self, char *path) {
+int siteWorkingDirectorySet(Site *self, const char *path) {
 	switch (self->type) {
 		case SITE_FILE:
 			return fileSiteSchemeWorkingDirectorySet(&self->site.file, path);
@@ -335,7 +339,7 @@ int siteWorkingDirectorySet(Site *self, char *path) {
 	}
 }
 
-void *siteDirectoryListingOpen(Site *self, char *path) {
+void *siteDirectoryListingOpen(Site *self, const char *path) {
 	switch (self->type) {
 		case SITE_FILE:
 			return fileSiteSchemeDirectoryListingOpen(&self->site.file, path);
@@ -346,7 +350,7 @@ void *siteDirectoryListingOpen(Site *self, char *path) {
 	}
 }
 
-const char *siteDirectoryListingEntryStat(Site *self, void *listing, void *entry, SiteFileMeta *meta) {
+const char *siteDirectoryListingEntryStat(const Site *self, void *listing, const void *entry, SiteFileMeta *meta) {
 	switch (self->type) {
 		case SITE_FILE:
 			return fileSiteSchemeDirectoryListingEntryStat(listing, entry, meta);
@@ -357,7 +361,7 @@ const char *siteDirectoryListingEntryStat(Site *self, void *listing, void *entry
 	}
 }
 
-SiteFileMeta *siteDirectoryListingRead(Site *self, void *listing) {
+SiteFileMeta *siteDirectoryListingRead(const Site *self, void *listing) {
 	switch (self->type) {
 		case SITE_FILE:
 			return fileSiteSchemeDirectoryListingRead(listing);
@@ -368,7 +372,7 @@ SiteFileMeta *siteDirectoryListingRead(Site *self, void *listing) {
 	}
 }
 
-void siteDirectoryListingClose(Site *self, void *listing) {
+void siteDirectoryListingClose(const Site *self, void *listing) {
 	switch (self->type) {
 		case SITE_FILE:
 			fileSiteSchemeDirectoryListingClose(listing);
@@ -387,10 +391,12 @@ void siteFileClose(Site *self) {
 			fileSiteSchemeFileClose(&self->site.file);
 		case SITE_HTTP:
 			httpSiteSchemeFileClose(&self->site.http);
+		default:
+			break;
 	}
 }
 
-int siteFileAtEnd(Site *self) {
+int siteFileAtEnd(const Site *self) {
 	switch (self->type) {
 		case SITE_FILE:
 			return fileSiteSchemeFileAtEnd(&self->site.file);
@@ -423,7 +429,7 @@ SiteFileMeta *siteStatOpenMeta(Site *self, const char *path) {
 	}
 }
 
-SOCK_BUF_TYPE siteFileRead(Site *self, char *buffer, SOCK_BUF_TYPE size) {
+SOCK_BUF_TYPE siteFileRead(Site *self, char *buffer, const SOCK_BUF_TYPE size) {
 	switch (self->type) {
 		case SITE_FILE:
 			return fileSiteSchemeFileRead(&self->site.file, buffer, size);
@@ -434,7 +440,7 @@ SOCK_BUF_TYPE siteFileRead(Site *self, char *buffer, SOCK_BUF_TYPE size) {
 	}
 }
 
-const char *siteFileOpenRead(Site *self, const char *path, PlatformFileOffset start, PlatformFileOffset end) {
+const char *siteFileOpenRead(Site *self, const char *path, const PlatformFileOffset start, const PlatformFileOffset end) {
 	switch (self->type) {
 		case SITE_FILE:
 			return fileSiteSchemeFileOpenRead(&self->site.file, path, start, end);
@@ -445,7 +451,7 @@ const char *siteFileOpenRead(Site *self, const char *path, PlatformFileOffset st
 	}
 }
 
-const char *siteFileOpenAppend(Site *self, const char *path, PlatformFileOffset start, PlatformFileOffset end) {
+const char *siteFileOpenAppend(Site *self, const char *path, const PlatformFileOffset start, const PlatformFileOffset end) {
 	switch (self->type) {
 		case SITE_FILE:
 			return fileSiteSchemeFileOpenAppend(&self->site.file, path, start, end);
@@ -467,7 +473,7 @@ const char *siteFileOpenWrite(Site *self, const char *path) {
 	}
 }
 
-SOCK_BUF_TYPE siteFileWrite(Site *self, char *buffer, SOCK_BUF_TYPE size) {
+SOCK_BUF_TYPE siteFileWrite(const Site *self, char *buffer, const SOCK_BUF_TYPE size) {
 	switch (self->type) {
 		case SITE_FILE:
 			return fileSiteSchemeFileWrite(&self->site.file, buffer, size);
@@ -478,7 +484,7 @@ SOCK_BUF_TYPE siteFileWrite(Site *self, char *buffer, SOCK_BUF_TYPE size) {
 	}
 }
 
-char *siteArrayUserPathResolve(const SiteArray *array, const char *path, char write) {
+char *siteArrayUserPathResolve(const SiteArray *array, const char *path, const char write) {
 	char *r;
 
 	if (isdigit(path[0]) && strchr(&path[1], ':')) { /* Looks like a relative site path */
@@ -488,17 +494,17 @@ char *siteArrayUserPathResolve(const SiteArray *array, const char *path, char wr
 		Site *site;
 
 		errno = 0, l = strtol(path, &c, 10);
-		if (errno || !(site = siteArrayGet(array, l)))
+		if (errno || !((site = siteArrayGet(array, l))))
 			return NULL;
 
 		details = uriDetailsNewFrom(siteWorkingDirectoryGet(site));
-		if (!(r = uriDetailsCreateStringBase(&details))) {
+		if (!((r = uriDetailsCreateStringBase(&details)))) {
 			uriDetailsFree(&details);
 			return NULL;
 		}
 
 		if (c[0] == ':' && c[1] != '\0') {
-			size_t len = strlen(r) + strlen(c);
+			const size_t len = strlen(r) + strlen(c);
 
 			if (platformHeapResize((void **) &r, sizeof(char), len)) {
 				free(r);
@@ -510,7 +516,9 @@ char *siteArrayUserPathResolve(const SiteArray *array, const char *path, char wr
 		}
 
 		return NULL;
-	} else if (strstr(path, "://")) { /* Looks like an absolute path */
+	}
+
+	if (strstr(path, "://")) { /* Looks like an absolute path */
 		UriDetails details = uriDetailsNewFrom(path);
 
 		if (details.path) {
@@ -519,7 +527,10 @@ char *siteArrayUserPathResolve(const SiteArray *array, const char *path, char wr
 		}
 		uriDetailsFree(&details);
 		return NULL;
-	} else { /* Looks like a relative path on current site */
+	}
+
+	{
+		/* Looks like a relative path on current site */
 		Site *site = write ? siteArrayActiveGetWrite(array) : siteArrayActiveGet(array);
 		UriDetails d;
 
@@ -543,7 +554,8 @@ char *siteArrayUserPathResolve(const SiteArray *array, const char *path, char wr
 	}
 }
 
-Site *siteArrayUserPathResolveToQueue(const SiteArray *array, const char *path, char write, char **sitePath) {
+/*
+static Site *siteArrayUserPathResolveToQueue(const SiteArray *array, const char *path, const char write, char **sitePath) {
 	char *a;
 
 	if ((a = siteArrayUserPathResolve(array, path, write))) {
@@ -558,11 +570,14 @@ Site *siteArrayUserPathResolveToQueue(const SiteArray *array, const char *path, 
 			Site *s = siteArrayGetByUriHost(array, host);
 			free(host);
 			return s;
-		} else if (sitePath)
+		}
+
+		if (sitePath)
 			free(*sitePath), *sitePath = NULL;
 	}
 
 	return NULL;
 }
+*/
 
 #pragma endregion

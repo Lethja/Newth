@@ -1,28 +1,28 @@
 #include "xml.h"
 
-char *XmlElementGetAttributes(const char *element) {
+static char *XmlElementGetAttributes(const char *element) {
 	size_t len;
 	const char *p = element, *e, *n, *i;
 	char *r, *s;
 
-	if (!(p = strchr(p, '<')) || !(e = strchr(p, '>'))) /* Check the element closes itself */
+	if (!((p = strchr(p, '<'))) || !((e = strchr(p, '>')))) /* Check the element closes itself */
 		return NULL;
 
-	if ((n = strchr(&p[1], '<')) && n < e) /* Check no new element is being started within the attribute section */
+	if (((n = strchr(&p[1], '<'))) && n < e) /* Check no new element is being started within the attribute section */
 		return NULL;
 
 	i = &p[1];
 	while (*i == ' ')
 		++i; /* Jump over any leading whitespace before the Xml element name */
 
-	if (!(i = strchr(i, ' ')) || i > e) /* Find the end of the Xml element name */
+	if (!((i = strchr(i, ' '))) || i > e) /* Find the end of the Xml element name */
 		return NULL;  /* if there is no spaces between i and e then attributes are impossible */
 
 	++i, s = (char *) i, len = 0;
 	while (i < e) /* Count the length of the substring */
 		++i, ++len;
 
-	if (!(r = malloc(len + 1)))
+	if (!((r = malloc(len + 1))))
 		return NULL;
 
 	strncpy(r, s, len), r[len] = '\0';
@@ -32,16 +32,17 @@ char *XmlElementGetAttributes(const char *element) {
 char *XmlExtractElement(const char *xml, const char *element) {
 	char *p = XmlFindElement(xml, element), *e;
 
-	if (!p || !(e = strchr(p, '>')))
+	if (!p || !((e = strchr(p, '>'))))
 		return NULL;
-	else {
+
+	{
 		size_t len = 0;
 		char *i = p;
 
 		while (i < e)
 			++i, ++len;
 
-		if (len && (i = malloc(len + 2))) {
+		if (len && ((i = malloc(len + 2)))) {
 			++len, strncpy(i, p, len), i[len] = '\0';
 			return i;
 		}
@@ -87,7 +88,7 @@ char *XmlExtractAttribute(const char *element, const char *attribute) {
 			qc = '\0';
 
 		if ((r = malloc(len + 1))) {
-			size_t alen = strlen(attribute);
+			const size_t alen = strlen(attribute);
 			char *i;
 
 			if ((i = malloc(alen + 1))) {
@@ -114,8 +115,9 @@ char *XmlExtractAttribute(const char *element, const char *attribute) {
 char *XmlFindElement(const char *xml, const char *element) {
 	const char *p = xml;
 
-	while (p && (p = strchr(p, '<'))) {
-		char *next = strchr(&p[1], '<'), *end = strchr(&p[1], '>');
+	while (p && ((p = strchr(p, '<')))) {
+		const char *next = strchr(&p[1], '<'), *end = strchr(&p[1], '>');
+
 		if (end && end < next) {
 			const char *sw = p;
 			size_t i, len;
@@ -152,7 +154,8 @@ char *XmlFindAttribute(const char *element, const char *attribute) {
 
 	if (t) {
 		size_t len = 0;
-		char *i = a, *f = strstr(element, a);
+		char *i = a;
+		const char *f = strstr(element, a);
 
 		while (i < t)
 			++i, ++len;
@@ -203,7 +206,9 @@ char *XmlExtractAttributeValue(const char *attribute) {
 			strncpy(i, &qp[1], len), i[len] = '\0';
 
 		return i;
-	} else {
+	}
+
+	{
 		char *i = &eq[1];
 
 		while (*i != '\0' || *i == qc)

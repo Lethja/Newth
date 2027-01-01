@@ -14,7 +14,7 @@
  * @remark 'x' is not considered a valid hex character.
  * If your string is formatted like "0xff" then skip the first two character when using this function in a loop
  */
-static char IsValidHexCharacter(char c) {
+static char IsValidHexCharacter(const char c) {
 	switch (toupper(c)) {
 		case '0':
 		case '1':
@@ -49,7 +49,7 @@ char *ioHttpRequestGenerateSend(const char *type, const char *path, const char *
 	if (extra)
 		len += strlen(extra);
 
-	if (!(req = malloc(len + 1)))
+	if (!((req = malloc(len + 1))))
 		return NULL;
 
 	if (extra)
@@ -91,7 +91,7 @@ const char *ioHttpResponseHeaderFind(const char *headerFile, const char *header,
 				while (finish > start && (finish[-1] == ' ' || finish[-1] == '\t'))
 					--finish;
 
-				if (!(*variable = malloc((size_t) (finish - start) + 1)))
+				if (!((*variable = malloc((size_t) (finish - start) + 1))))
 					return strerror(errno);
 
 				memcpy(*variable, start, (size_t) (finish - start));
@@ -116,7 +116,7 @@ char *ioHttpResponseHeaderEssential(const char *headerFile, char **scheme, char 
 
 	*scheme = *response = NULL;
 
-	if (!(s = calloc(len + 1, sizeof(char))))
+	if (!((s = calloc(len + 1, sizeof(char)))))
 		return strerror(errno);
 
 	strncpy(s, headerFile, len);
@@ -138,7 +138,7 @@ HttpGetEssentialResponse_Invalid:
 	return "Not a valid header line";
 }
 
-char *ioCreateSocketFromSocketAddress(SocketAddress *self, SOCKET *sock) {
+char *ioCreateSocketFromSocketAddress(const SocketAddress *self, SOCKET *sock) {
 	if ((*sock = socket(self->address.sock.sa_family, SOCK_STREAM, 0)) == -1)
 		return strerror(platformSocketGetLastError());
 
@@ -165,14 +165,14 @@ const char *ioHttpResponseHeaderRead(RecvBuffer *socket, char **header) {
 		goto ioHttpResponseHeaderRead_abort1;
 
 	/* Strip excess allocation that might occur */
-	if (!(t = strstr(*header, token))) {
+	if (!((t = strstr(*header, token)))) {
 		e = "No token found";
 		goto ioHttpResponseHeaderRead_abort1;
-	} else {
-		len = (t + 2) - *header, header[0][len] = '\0';
-		if (platformHeapResize((void **) header, sizeof(char), len + 1))
-			goto ioHttpResponseHeaderRead_abort1;
 	}
+
+	len = t + 2 - *header, header[0][len] = '\0';
+	if (platformHeapResize((void **) header, sizeof(char), len + 1))
+		goto ioHttpResponseHeaderRead_abort1;
 
 	/* If the buffer has a body after the head then jump over it so the next function is ready to read the body */
 	recvBufferDitch(socket, (PlatformFileOffset) (len + 2));
@@ -195,12 +195,14 @@ char *ioHttpRequestGenerateGet(const char *path, const char *extra) {
 }
 
 const char *ioHttpBodyChunkHexToSize(const char *hex, size_t *value) {
-	size_t i, max = strlen(hex);
+	size_t i;
+	const size_t max = strlen(hex);
 	*value = 0;
 
 	for (i = 0; i < max; i++) {
 		if (IsValidHexCharacter(hex[i])) {
-			char v = (char) (((hex[i] & 0xF) + (hex[i] >> 6)) | ((hex[i] >> 3) & 0x8));
+			/* ReSharper disable once CppRedundantParentheses */
+			const char v = (char) (((hex[i] & 0xF) + (hex[i] >> 6)) | ((hex[i] >> 3) & 0x8));
 			*value = (*value << 4) | (size_t) v;
 		} else
 			return ErrIllegalHexCharacter;
@@ -223,10 +225,10 @@ const char *ioHttpBodyChunkStrip(char *data, size_t *max, size_t *len) {
 			}
 		}
 
-		if (!(l = strlen(chunk)))
+		if (!((l = strlen(chunk))))
 			return ErrMalformedOrImpracticallyLargeReplyFromRemote;
 
-		if (!(ioHttpBodyChunkHexToSize(chunk, &j)) && j)
+		if (!ioHttpBodyChunkHexToSize(chunk, &j) && j)
 			*len = i + l + 2, memmove(data, &data[*len], *max - *len), *max -= *len, *len = j;
 		else {
 			*len = -1, *max -= 3;
@@ -255,11 +257,11 @@ const char *ioHttpBodyChunkStrip(char *data, size_t *max, size_t *len) {
 				return ErrChunkMetadataOverflowsBuffer;
 			}
 
-			if (!(l = strlen(chunk)))
+			if (!((l = strlen(chunk))))
 				return ErrMalformedOrImpracticallyLargeReplyFromRemote;
 
 			/* Remove chunk from data stream so it can be processed by other functions */
-			if (!(ioHttpBodyChunkHexToSize(chunk, &j)) && j) {
+			if (!ioHttpBodyChunkHexToSize(chunk, &j) && j) {
 				*len = i + l + 4, memmove(&data[i], &data[*len], *max - *len);
 				*max -= *len - i, *len = j, --i;
 			} else {

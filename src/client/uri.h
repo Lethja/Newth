@@ -27,7 +27,7 @@ extern UriDetails uriDetailsNewFrom(const char *uri);
  * @return A string with the URI address on success, NULL on failure
  * @remark Returned string should be freed before leaving scope
  */
-extern char *uriDetailsCreateString(UriDetails *details);
+extern char *uriDetailsCreateString(const UriDetails *details);
 
 /**
  * Convert a UriDetails back into its root uri a string representation
@@ -35,7 +35,7 @@ extern char *uriDetailsCreateString(UriDetails *details);
  * @return A string with the URI address on success, NULL on failure
  * @remark Returned string should be freed before leaving scope
  */
-extern char *uriDetailsCreateStringBase(UriDetails *details);
+extern char *uriDetailsCreateStringBase(const UriDetails *details);
 
 /**
  * Free memory in a UriDetails structure

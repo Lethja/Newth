@@ -80,7 +80,7 @@ void recvBufferClear(RecvBuffer *self);
  * The socket will be stored in serverSocket if successful
  * @return NULL on success, user friendly error message otherwise
  */
-const char *recvBufferConnect(RecvBuffer *self);
+const char *recvBufferConnect(const RecvBuffer *self);
 
 /**
  * Create a new memory stream containing part of the current buffers content
@@ -89,7 +89,7 @@ const char *recvBufferConnect(RecvBuffer *self);
  * @param end Where in the buffer to stop copying from
  * @return A new heap allocation on success, NULL on failure
  */
-char *recvBufferCopyBetween(RecvBuffer *self, PlatformFileOffset start, PlatformFileOffset end);
+char *recvBufferCopyBetween(const RecvBuffer *self, PlatformFileOffset start, PlatformFileOffset end);
 
 /**
  * Disregard a certain amount of the start of the current buffer
@@ -112,7 +112,7 @@ void recvBufferDitchBetween(RecvBuffer *self, PlatformFileOffset start, Platform
  * @remark This function is not suitable if the buffer is going to be reused.
  * If in doubt use recvBufferClear() instead
  */
-void recvBufferFailFree(RecvBuffer *self);
+void recvBufferFailFree(const RecvBuffer *self);
 
 /**
  * Fetch whatever is in the buffer into a string array
@@ -122,7 +122,7 @@ void recvBufferFailFree(RecvBuffer *self);
  * @param len The length of the buffer to write into including the null terminator
  * @return NULL on success, user friendly error message otherwise
  */
-const char *recvBufferFetch(RecvBuffer *self, char *buf, PlatformFileOffset pos, size_t len);
+const char *recvBufferFetch(const RecvBuffer *self, char *buf, PlatformFileOffset pos, size_t len);
 
 /**
  * Find a specific character
@@ -132,7 +132,7 @@ const char *recvBufferFetch(RecvBuffer *self, char *buf, PlatformFileOffset pos,
  * @param len In: The length of the data to match
  * @return The position relative to the start of the buffer or -1 when no match is found
  */
-PlatformFileOffset recvBufferFind(RecvBuffer *self, PlatformFileOffset pos, const char *token, size_t len);
+PlatformFileOffset recvBufferFind(const RecvBuffer *self, PlatformFileOffset pos, const char *token, size_t len);
 
 /**
  * Search for a byte match to data in the sockets data consuming everything in the stream before the match

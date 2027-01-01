@@ -69,6 +69,8 @@ UriScheme uriDetailsGetScheme(const UriDetails *details) {
 				case 'F':
 					if (toupper(details->scheme[1]) == 'T' && toupper(details->scheme[2]) == 'P')
 						return SCHEME_FTP;
+				default:
+					break;
 			}
 			break;
 		case 4:
@@ -81,11 +83,15 @@ UriScheme uriDetailsGetScheme(const UriDetails *details) {
 						case 'T':
 							if (toupper(details->scheme[2]) == 'P' && toupper(details->scheme[3]) == 'S')
 								return SCHEME_FTPS;
+						default:
+							break;
 					}
 				case 'H':
 					if (toupper(details->scheme[1]) == 'T' && toupper(details->scheme[2]) == 'T' &&
 					    toupper(details->scheme[3]) == 'P')
 						return SCHEME_HTTP;
+				default:
+					break;
 			}
 			break;
 		case 5:
@@ -94,6 +100,8 @@ UriScheme uriDetailsGetScheme(const UriDetails *details) {
 					if (toupper(details->scheme[1]) == 'T' && toupper(details->scheme[2]) == 'T' &&
 					    toupper(details->scheme[3]) == 'P' && toupper(details->scheme[4]) == 'S')
 						return SCHEME_HTTPS;
+				default:
+					break;
 			}
 	}
 
@@ -118,12 +126,12 @@ char *uriDetailsGetHostAddr(UriDetails *details) {
 	}
 #endif
 
-	if (!(ent = gethostbyname(details->host)))
+	if (!((ent = gethostbyname(details->host))))
 		return NULL;
 
 	switch (ent->h_addrtype) {
 		case AF_INET: {
-			char *addr = inet_ntoa(*(struct in_addr *) ent->h_addr);
+			const char *addr = inet_ntoa(*(struct in_addr *) ent->h_addr);
 			char *r = malloc(strlen(addr) + 1);
 
 			if (r)
@@ -167,7 +175,7 @@ unsigned short uriDetailsGetPort(const UriDetails *details) {
 			case '7':
 			case '8':
 			case '9':
-				r *= 10, r += (details->port[i] - '0');
+				r *= 10, r += details->port[i] - '0';
 				if (r <= USHRT_MAX)
 					break;
 			default:
@@ -180,8 +188,8 @@ unsigned short uriDetailsGetPort(const UriDetails *details) {
 static sa_family_t GetAddressFamily(const char *address) {
 	if (strchr(address, ':'))
 		return AF_INET6;
-	else
-		return AF_INET;
+
+	return AF_INET;
 }
 
 const char *uriDetailsCreateSocketAddress(UriDetails *self, SocketAddress *socketAddress, unsigned short scheme) {
@@ -330,7 +338,7 @@ UriDetails uriDetailsNewFrom(const char *uri) {
 	return details;
 }
 
-char *uriDetailsCreateString(UriDetails *details) {
+char *uriDetailsCreateString(const UriDetails *details) {
 	char *r;
 	size_t len;
 
@@ -358,7 +366,7 @@ char *uriDetailsCreateString(UriDetails *details) {
 	return r;
 }
 
-char *uriDetailsCreateStringBase(UriDetails *details) {
+char *uriDetailsCreateStringBase(const UriDetails *details) {
 	char *r;
 	size_t len;
 
@@ -369,14 +377,16 @@ char *uriDetailsCreateStringBase(UriDetails *details) {
 		if ((r = malloc(9)))
 			strcpy(r, "file:///");
 		return r;
-	} else if (details->host) {
+	}
+
+	if (details->host) {
 		len = strlen(details->scheme) + strlen(details->host) + 3;
 		if (details->port)
 			len += strlen(details->port) + 1;
 	} else
 		return NULL;
 
-	if (!(r = malloc(len + 2)))
+	if (!((r = malloc(len + 2))))
 		return NULL;
 
 	strcpy(r, details->scheme);
@@ -443,8 +453,9 @@ char *uriPathLast(const char *path) {
 					return a;
 				}
 				return NULL; /* Never return "/" */
-			} else
-				p = &path[i + 1];
+			}
+
+			p = &path[i + 1];
 		}
 	}
 
@@ -463,12 +474,13 @@ static inline size_t JumpOverDotPaths(const char *path) {
 }
 
 char *uriPathAbsoluteAppend(const char *currentPath, const char *append) {
-	size_t len = strlen(currentPath) + strlen(append) + 2, i, j;
+	const size_t len = strlen(currentPath) + strlen(append) + 2;
+	size_t i, j;
 	char *c, *r;
 
 	switch (append[0]) {
 		case '/':
-			if (!(r = malloc(strlen(append) + 1)))
+			if (!((r = malloc(strlen(append) + 1))))
 				return NULL;
 
 			strcpy(r, append);
@@ -476,7 +488,7 @@ char *uriPathAbsoluteAppend(const char *currentPath, const char *append) {
 		case '.':
 			switch (append[1]) {
 				case '\0': /* Quick return for '.' */
-					if (!(r = malloc(strlen(currentPath) + 1)))
+					if (!((r = malloc(strlen(currentPath) + 1))))
 						return NULL;
 
 					strcpy(r, currentPath);
@@ -486,22 +498,28 @@ char *uriPathAbsoluteAppend(const char *currentPath, const char *append) {
 						case '\0':
 						case '/':
 							if (currentPath[0] == '/' && currentPath[1] == '\0') {
-								if (!(r = malloc(2)))
+								if (!((r = malloc(2))))
 									return NULL;
 
 								r[0] = '/', r[1] = '\0';
 								return r;
 							}
+						default:
+							break;
 					}
+				default:
+					break;
 			}
+		default:
+			break;
 	}
 
-	if (currentPath[0] != '/' || !(c = calloc(len, sizeof(char))))
+	if (currentPath[0] != '/' || !((c = calloc(len, sizeof(char)))))
 		return NULL;
 
 	uriPathCombine(c, currentPath, append);
 
-	if (!(r = malloc(len))) {
+	if (!((r = malloc(len)))) {
 		free(c);
 		return NULL;
 	}
@@ -557,6 +575,8 @@ char *uriPathAbsoluteAppend(const char *currentPath, const char *append) {
 							default:
 								r[j] = c[i];
 						}
+					default:
+						break;
 				}
 			default:
 				r[j] = c[i];
@@ -565,7 +585,7 @@ char *uriPathAbsoluteAppend(const char *currentPath, const char *append) {
 
 uriPathAbsoluteAppend_finished:
 	r[j] = '\0', free(c);
-	if (!(c = realloc(r, j + 1))) {
+	if (!((c = realloc(r, j + 1)))) {
 		free(r);
 		return NULL;
 	}
@@ -573,7 +593,7 @@ uriPathAbsoluteAppend_finished:
 	return c;
 }
 
-void uriDetailsSetScheme(UriDetails *self, enum UriScheme scheme) {
+void uriDetailsSetScheme(UriDetails *self, const UriScheme scheme) {
 	const char *str;
 	switch (scheme) {
 		default:
@@ -601,7 +621,7 @@ void uriDetailsSetScheme(UriDetails *self, enum UriScheme scheme) {
 	if (self->scheme)
 		free(self->scheme);
 
-	if (!(self->scheme = malloc(strlen(str) + 1)))
+	if (!((self->scheme = malloc(strlen(str) + 1))))
 		return;
 
 	strcpy(self->scheme, str);
@@ -614,10 +634,10 @@ void uriDetailsSetAddress(UriDetails *self, struct sockaddr *socketAddress) {
 		default:
 			return;
 		case AF_INET: {
-			struct sockaddr_in *ipv4 = (struct sockaddr_in *) socketAddress;
-			char *addr = inet_ntoa(ipv4->sin_addr);
+			const struct sockaddr_in *ipv4 = (struct sockaddr_in *) socketAddress;
+			const char *addr = inet_ntoa(ipv4->sin_addr);
 			unsigned short prt;
-			if (!(address = malloc(strlen(addr) + 1)))
+			if (!((address = malloc(strlen(addr) + 1))))
 				return;
 			strcpy(address, addr);
 			prt = htons(ipv4->sin_port);
@@ -626,7 +646,7 @@ void uriDetailsSetAddress(UriDetails *self, struct sockaddr *socketAddress) {
 		}
 	}
 
-	if (!(p = malloc(strlen(port) + 1))) {
+	if (!((p = malloc(strlen(port) + 1)))) {
 		free(address);
 		return;
 	}

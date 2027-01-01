@@ -182,13 +182,13 @@ char siteArrayNthMounted(const SiteArray *self, long siteNumber);
  * @param site In: The site to be added
  * @return NULL on success, user friendly error message on failure
  */
-char *siteArrayAdd(SiteArray *self, Site *site);
+char *siteArrayAdd(SiteArray *self, const Site *site);
 
 /**
  * Free all memory inside a siteArray made with siteArrayInit()
  * @param self In: The SiteArray to free internals of
  */
-void siteArrayFree(SiteArray *self);
+void siteArrayFree(const SiteArray *self);
 
 /**
  * Initialize a siteArray system
@@ -228,7 +228,7 @@ void siteArrayRemoveNth(SiteArray *self, long n);
  * Free internal memory of a SiteFileMeta
  * @param meta The SiteFileMeta to free internal memory of
  */
-void siteFileMetaFree(SiteFileMeta *meta);
+void siteFileMetaFree(const SiteFileMeta *meta);
 
 /**
  * Free internal memory of a SiteDirectoryEntry
@@ -247,7 +247,7 @@ void siteDirectoryEntryFree(void *entry);
  * @return Pointer to a listing to be used on siteReadDirectoryListing or NULL on error
  * @remark Returned pointer must be freed with siteCloseDirectoryListing()
  */
-void *siteDirectoryListingOpen(Site *self, char *path);
+void *siteDirectoryListingOpen(Site *self, const char *path);
 
 /**
  * Get the file stats of a entry
@@ -257,7 +257,7 @@ void *siteDirectoryListingOpen(Site *self, char *path);
  * @param meta Out: The meta structure to populate
  * @return NULL on success, user friendly error message otherwise
  */
-const char *siteDirectoryListingEntryStat(Site *self, void *listing, void *entry, SiteFileMeta *meta);
+const char *siteDirectoryListingEntryStat(const Site *self, void *listing, const void *entry, SiteFileMeta *meta);
 
 /**
  * Site-like implementation of POSIX 'readdir()'
@@ -266,14 +266,14 @@ const char *siteDirectoryListingEntryStat(Site *self, void *listing, void *entry
  * @return A SiteDirectoryEntry with the next files information
  * @remark Returned pointer must be freed with siteDirectoryEntryFree()
  */
-SiteFileMeta *siteDirectoryListingRead(Site *self, void *listing);
+SiteFileMeta *siteDirectoryListingRead(const Site *self, void *listing);
 
 /**
  * Site-like implementation of POSIX 'closedir()'
  * @param self In: The site relative to the listing
  * @param listing In: The listing returned from siteDirectoryListingOpen() to free internal memory from
  */
-void siteDirectoryListingClose(Site *self, void *listing);
+void siteDirectoryListingClose(const Site *self, void *listing);
 
 /**
  * Get the current working directory of site
@@ -281,7 +281,7 @@ void siteDirectoryListingClose(Site *self, void *listing);
  * @return The full uri of the sites working directory
  * @remark Do not free returned value
  */
-char *siteWorkingDirectoryGet(Site *self);
+char *siteWorkingDirectoryGet(const Site *self);
 
 /**
  * Set the working directory of a site
@@ -289,7 +289,7 @@ char *siteWorkingDirectoryGet(Site *self);
  * @param path In: The path to set the directory to. Can be relative to current directory, uri, or absolute
  * @return 0 on success, positive number on path error, negative value on unknown errors
  */
-int siteWorkingDirectorySet(Site *self, char *path);
+int siteWorkingDirectorySet(Site *self, const char *path);
 
 /**
  * Free internal members of a site
@@ -317,7 +317,7 @@ void siteFileClose(Site *self);
  * @param self The site to check if the open file stream has reached the end of
  * @return 0 if the sites file hasn't reached the end, positive number if it has, negative it can't be determined
  */
-int siteFileAtEnd(Site *self);
+int siteFileAtEnd(const Site *self);
 
 /**
  * Read from the open file
@@ -391,7 +391,7 @@ const char *siteFileOpenWrite(Site *self, const char *path);
  * @param size The size of data in bytes to transfer into the buffer
  * @return Amount of bytes transferred or -1 on error
  */
-SOCK_BUF_TYPE siteFileWrite(Site *self, char *buffer, SOCK_BUF_TYPE size);
+SOCK_BUF_TYPE siteFileWrite(const Site *self, char *buffer, SOCK_BUF_TYPE size);
 
 /**
  * Resolve a user given input into a absolute uri

@@ -64,7 +64,7 @@ extern void (*queueCallBackTotalSize)(QueueEntry *, PlatformFileOffset);
  * @param entry In: The QueueEntry to append
  * @return NULL on success, user friendly error message otherwise
  */
-const char *queueEntryArrayAppend(QueueEntryArray **queueEntryArray, QueueEntry *entry);
+const char *queueEntryArrayAppend(QueueEntryArray **queueEntryArray, const QueueEntry *entry);
 
 /**
  * Search for an exact entry index inside an array
@@ -72,7 +72,7 @@ const char *queueEntryArrayAppend(QueueEntryArray **queueEntryArray, QueueEntry 
  * @param entry The entry to find in the array
  * @return The position in the array that the entry is or -1 when not found
  */
-unsigned long queueEntryArrayFindNth(QueueEntryArray *array, QueueEntry *entry);
+unsigned long queueEntryArrayFindNth(const QueueEntryArray *array, const QueueEntry *entry);
 
 /**
  * Free the entry array and its elements
@@ -93,7 +93,7 @@ void queueEntryArrayFreeArrayOnly(QueueEntryArray **queueEntryArray);
  * @param entry The entry to remove
  * @return NULL on success, user friendly error message otherwise
  */
-const char *queueEntryArrayRemove(QueueEntryArray **queueEntryArray, QueueEntry *entry);
+const char *queueEntryArrayRemove(QueueEntryArray **queueEntryArray, const QueueEntry *entry);
 
 /**
  * Find a queue index or part of a source/destination uri
@@ -103,7 +103,7 @@ const char *queueEntryArrayRemove(QueueEntryArray **queueEntryArray, QueueEntry 
  * @return NULL on success, user friendly error message otherwise
  * @remark Even when an error occurs, found might be allocated to the heap in a incomplete state
  */
-const char *queueEntryArraySearch(QueueEntryArray *array, QueueEntryArray **found, const char *search);
+const char *queueEntryArraySearch(const QueueEntryArray *array, QueueEntryArray **found, const char *search);
 
 /**
  * Fill a QueueEntry given user input paths and a SiteArray
@@ -113,13 +113,13 @@ const char *queueEntryArraySearch(QueueEntryArray *array, QueueEntryArray **foun
  * @param destination In: The user provided copy to path
  * @return NULL on success, user friendly error message otherwise
  */
-const char *queueEntryNewFromPath(QueueEntry *self, SiteArray *array, const char *source, const char *destination);
+const char *queueEntryNewFromPath(QueueEntry *self, const SiteArray *array, const char *source, const char *destination);
 
 /**
  * Free internal of a queueEntry
  * @param queueEntry The QueueEntry to free the internals of
  */
-void queueEntryFree(QueueEntry *queueEntry);
+void queueEntryFree(const QueueEntry *queueEntry);
 
 /**
  * Download the entry in no clobber mode (existing files won't be overwritten)
