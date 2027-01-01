@@ -1,6 +1,8 @@
 #ifndef NEW_TH_TEST_PLATFORM_H
 #define NEW_TH_TEST_PLATFORM_H
 
+/* ReSharper disable CppUnusedIncludeDirective */
+
 #include "../src/server/sendbufr.h"
 #include <errno.h>
 #include <string.h>
@@ -28,13 +30,14 @@
 #pragma endregion
 
 /**
- * This test checks that two paths can be added together with neither having a path divider in it's string
+ * This test checks that two paths can be added together with neither having a path divider in its string
  * @remark platformPathCombine() should not to be confused with uriPathCombine()
  */
 static void PathCombineString(void **state) {
 	const char *path1 = "foo", *path2 = "bar";
 	char output[FILENAME_MAX];
 
+	(void)state;
 	platformPathCombine(output, path1, path2);
 	assert_string_equal(output, "foo" DIVIDER "bar");
 }
@@ -47,6 +50,7 @@ static void PathCombineStringNoDivider(void **state) {
 	const char *path1 = DIVIDER "foo", *path2 = "bar" DIVIDER;
 	char output[FILENAME_MAX];
 
+	(void)state;
 	platformPathCombine(output, path1, path2);
 	assert_string_equal(output, DIVIDER "foo" DIVIDER "bar" DIVIDER);
 }
@@ -59,6 +63,7 @@ static void PathCombineStringTrailingDivider(void **state) {
 	const char *path1 = DIVIDER "foo" DIVIDER, *path2 = "bar" DIVIDER;
 	char output[FILENAME_MAX];
 
+	(void)state;
 	platformPathCombine(output, path1, path2);
 	assert_string_equal(output, DIVIDER "foo" DIVIDER "bar" DIVIDER);
 }
@@ -71,6 +76,7 @@ static void PathCombineStringLeadingDivider(void **state) {
 	const char *path1 = DIVIDER "foo", *path2 = DIVIDER "bar" DIVIDER;
 	char output[FILENAME_MAX];
 
+	(void)state;
 	platformPathCombine(output, path1, path2);
 	assert_string_equal(output, DIVIDER "foo" DIVIDER "bar" DIVIDER);
 }
@@ -83,30 +89,33 @@ static void PathCombineStringBothDividers(void **state) {
 	const char *path1 = DIVIDER "foo" DIVIDER, *path2 = DIVIDER "bar" DIVIDER;
 	char output[FILENAME_MAX];
 
+	(void)state;
 	platformPathCombine(output, path1, path2);
 	assert_string_equal(output, DIVIDER "foo" DIVIDER "bar" DIVIDER);
 }
 
 /**
- * This test checks that non-sense paths are not combined in a non-sense way
+ * This test checks that nonsense paths are not combined in a nonsense way
  * @remark platformPathCombine() should not to be confused with uriPathCombine()
  */
 static void PathCombineStringJustDividers(void **state) {
 	const char *path1 = DIVIDER DIVIDER DIVIDER DIVIDER, *path2 = path1;
 	char output[FILENAME_MAX];
 
+	(void)state;
 	platformPathCombine(output, path1, path2);
 	assert_string_equal(output, DIVIDER);
 }
 
 /**
- * This test checks that two root paths are not combined together
+ * This test checks that two root paths are not combined
  * @remark platformPathCombine() should not to be confused with uriPathCombine()
  */
 static void PathCombineStringDumbInput(void **state) {
 	const char *path1, *path2 = path1 = DIVIDER;
 	char output[FILENAME_MAX];
 
+	(void)state;
 	platformPathCombine(output, path1, path2);
 	assert_string_equal(output, DIVIDER);
 }
@@ -117,16 +126,20 @@ static void PathCombineStringDumbInput(void **state) {
 static void PathCombineStringRelativeInput(void **state) {
 	const char *path1 = ".", *path2 = "foo";
 	char output[FILENAME_MAX];
+
+	(void)state;
 	platformPathCombine(output, path1, path2);
 	assert_string_equal(output, "./foo");
 }
 
 /**
- * This test checks that platformStringFindNeedle() (a.k.a case-insensitive strstr()) returns expected results
+ * This test checks that platformStringFindNeedle() (a.k.a. case-insensitive strstr()) returns expected results
  */
 static void HaystackAndNeedle(void **state) {
 	const char *msg1 = "foo", *msg2 = "bar", *msg3 = "foobar", *msg4 = "barfoo", *msg5 = "";
 	const char *MSG1 = "FOO", *MSG2 = "BAR";
+
+	(void)state;
 
 	/* Empty string shouldn't match, what is there to match? */
 	assert_null(platformStringFindNeedle(msg5, msg5));
@@ -138,7 +151,7 @@ static void HaystackAndNeedle(void **state) {
 	assert_ptr_equal(platformStringFindNeedle(msg3, msg1), msg3);
 	assert_ptr_equal(platformStringFindNeedle(msg3, msg2), &msg3[3]);
 
-	/* 'FOO' and 'BAR' both match inside 'foobar' since the function is case insensitive */
+	/* 'FOO' and 'BAR' both match inside 'foobar' since the function is case-insensitive */
 	assert_ptr_equal(platformStringFindNeedle(msg3, MSG1), msg3);
 	assert_ptr_equal(platformStringFindNeedle(msg3, MSG2), &msg3[3]);
 }
@@ -149,6 +162,8 @@ static void HaystackAndNeedle(void **state) {
 static void StringToArgv(void **state) {
 	const char *str = "This is a test";
 	char **argv = platformArgvConvertString(str);
+
+	(void)state;
 
 	assert_string_equal(argv[0], "This");
 	assert_string_equal(argv[1], "is");
@@ -166,6 +181,8 @@ static void StringToArgvOneWord(void **state) {
 	const char *str = "Supercalifragilisticexpialidocious";
 	char **argv = platformArgvConvertString(str);
 
+	(void)state;
+
 	assert_string_equal(argv[0], str);
 	assert_null(argv[1]);
 
@@ -178,6 +195,8 @@ static void StringToArgvOneWord(void **state) {
 static void StringToArgvPaddingStart(void **state) {
 	const char *str = "                  This is a test";
 	char **argv = platformArgvConvertString(str);
+
+	(void)state;
 
 	assert_string_equal(argv[0], "This");
 	assert_string_equal(argv[1], "is");
@@ -195,6 +214,8 @@ static void StringToArgvPaddingMiddle(void **state) {
 	const char *str = "This is                   a test";
 	char **argv = platformArgvConvertString(str);
 
+	(void)state;
+
 	assert_string_equal(argv[0], "This");
 	assert_string_equal(argv[1], "is");
 	assert_string_equal(argv[2], "a");
@@ -210,6 +231,8 @@ static void StringToArgvPaddingMiddle(void **state) {
 static void StringToArgvPaddingEnd(void **state) {
 	const char *str = "This is a test                  ";
 	char **argv = platformArgvConvertString(str);
+
+	(void)state;
 
 	assert_string_equal(argv[0], "This");
 	assert_string_equal(argv[1], "is");
@@ -227,6 +250,8 @@ static void StringToArgvEsc(void **state) {
 	const char *str = "\"This is\" \"a\"\" test\"";
 	char **argv = platformArgvConvertString(str);
 
+	(void)state;
+
 	assert_string_equal(argv[0], "This is");
 	assert_string_equal(argv[1], "a test");
 	assert_null(argv[2]);
@@ -239,6 +264,8 @@ static void StringToArgvEsc(void **state) {
  */
 static void TemporaryPath(void **state) {
 	const char *dir = platformTempDirectoryGet();
+
+	(void)state;
 	assert_non_null(dir);
 	printf("[  NOTICE  ] Temporary files stored at '%s'\n", platformTempDirectoryGet());
 }
@@ -252,6 +279,7 @@ static void PathCombineStringUnixDividers(void **state) {
 	const char *path1 = "/foo/", *path2 = "/bar/";
 	char output[FILENAME_MAX];
 
+	(void)state;
 	platformPathCombine(output, path1, path2);
 	assert_string_equal(output, "/foo" DIVIDER "bar/");
 }
@@ -261,6 +289,7 @@ static void PathCombineStringUnixDividers(void **state) {
 static void TimeCompareYear(void **state) {
 	PlatformTimeStruct t1, t2;
 
+	(void)state;
 	assert_null(platformTimeGetFromHttpStr("Mon, 16 Mar 1953 00:00:00 GMT", &t1));
 	assert_null(platformTimeGetFromHttpStr("Sun, 28 Dec 1969 00:00:00 GMT", &t2));
 
@@ -272,6 +301,7 @@ static void TimeCompareYear(void **state) {
 static void TimeCompareMonth(void **state) {
 	PlatformTimeStruct t1, t2;
 
+	(void)state;
 	assert_null(platformTimeGetFromHttpStr("Thu, 24 Feb 1955 00:00:00 GMT", &t1));
 	assert_null(platformTimeGetFromHttpStr("Fri, 28 Oct 1955 00:00:00 GMT", &t2));
 
@@ -283,6 +313,7 @@ static void TimeCompareMonth(void **state) {
 static void TimeCompareDay(void **state) {
 	PlatformTimeStruct t1, t2;
 
+	(void)state;
 	assert_null(platformTimeGetFromHttpStr("Tue, 25 Dec 2001 00:00:00 GMT", &t1));
 	assert_null(platformTimeGetFromHttpStr("Wen, 26 Dec 2001 00:00:00 GMT", &t2));
 
@@ -294,6 +325,7 @@ static void TimeCompareDay(void **state) {
 static void TimeCompareHour(void **state) {
 	PlatformTimeStruct t1, t2;
 
+	(void)state;
 	assert_null(platformTimeGetFromHttpStr("Sat, 01 Jan 2000 00:00:00 GMT", &t1));
 	assert_null(platformTimeGetFromHttpStr("Sat, 01 Jan 2000 01:00:00 GMT", &t2));
 
@@ -305,6 +337,7 @@ static void TimeCompareHour(void **state) {
 static void TimeCompareMinute(void **state) {
 	PlatformTimeStruct t1, t2;
 
+	(void)state;
 	assert_null(platformTimeGetFromHttpStr("Sat, 01 Jan 2000 00:00:00 GMT", &t1));
 	assert_null(platformTimeGetFromHttpStr("Sat, 01 Jan 2000 00:01:00 GMT", &t2));
 
@@ -316,6 +349,7 @@ static void TimeCompareMinute(void **state) {
 static void TimeCompareSecond(void **state) {
 	PlatformTimeStruct t1, t2;
 
+	(void)state;
 	assert_null(platformTimeGetFromHttpStr("Sat, 01 Jan 2000 00:00:00 GMT", &t1));
 	assert_null(platformTimeGetFromHttpStr("Sat, 01 Jan 2000 00:00:01 GMT", &t2));
 

@@ -1,6 +1,8 @@
 #ifndef NEW_DL_TEST_SITE_H
 #define NEW_DL_TEST_SITE_H
 
+/* ReSharper disable CppUnusedIncludeDirective */
+
 #include "../src/client/site.h"
 
 #pragma clang diagnostic push
@@ -27,6 +29,8 @@ static void SiteArrayFunctions(void **state) {
 	Site site1, site2;
 	char *uri = platformPathSystemToFileScheme((char*) platformTempDirectoryGet());
 	memset(&site1, 0, sizeof(Site)), memset(&site2, 0, sizeof(Site));
+
+	(void)state;
 	assert_null(siteNew(&site1, SITE_FILE, uri));
 	assert_null(siteNew(&site2, SITE_FILE, uri)), free(uri);
 	assert_null(siteArrayInit(&array));
@@ -69,6 +73,8 @@ static void SiteArrayFunctions(void **state) {
 static void SiteFileNew(void **state) {
 	Site site;
 	char *wd = malloc(FILENAME_MAX + 1);
+
+	(void)state;
 	assert_null(siteNew(&site, SITE_FILE, NULL));
 	assert_non_null(platformGetWorkingDirectory(wd, FILENAME_MAX));
 
@@ -84,6 +90,8 @@ static void SiteFileNew(void **state) {
 static void SiteFileNewWithPath(void **state) {
 	char *testPath = platformPathSystemToFileScheme((char *) platformTempDirectoryGet());
 	Site site;
+
+	(void)state;
 	assert_null(siteNew(&site, SITE_FILE, testPath));
 	assert_int_equal(site.type, SITE_FILE);
 	assert_non_null(site.site.file.fullUri);
@@ -98,6 +106,7 @@ static void SiteFileGetDirectory(void **state) {
 	Site site;
 	char *wd = malloc(FILENAME_MAX + 1);
 
+	(void)state;
 	assert_null(siteNew(&site, SITE_FILE, NULL));
 	assert_non_null(platformGetWorkingDirectory(wd, FILENAME_MAX));
 	assert_non_null(site.site.file.fullUri);
@@ -113,6 +122,7 @@ static void SiteFileSetDirectory(void **state) {
 	Site site;
 	char *wd = malloc(FILENAME_MAX + 1);
 
+	(void)state;
 	assert_null(siteNew(&site, SITE_FILE, NULL));
 	assert_non_null(platformGetWorkingDirectory(wd, FILENAME_MAX));
 	assert_non_null(site.site.file.fullUri);
@@ -130,6 +140,7 @@ static void SiteFileDirEntry(void **state) {
 	size_t i, j = i = 0;
 	void *d, *e;
 
+	(void)state;
 	assert_null(siteNew(&site, SITE_FILE, NULL));
 	d = platformDirOpen(".");
 	assert_non_null(d);
@@ -161,6 +172,7 @@ static void SiteFileOpenFile(void **state) {
 	PlatformFileStat st;
 	char *p0 = platformPathSystemToFileScheme((char *) platformTempDirectoryGet()), *p1 = platformTempFilePath("nt_f1");
 
+	(void)state;
 	assert_non_null(f = fopen(p1, "wb"));
 	assert_int_equal(fwrite(data, 1, strlen(data), f), strlen(data)), fclose(f);
 	assert_false(platformFileStat(p1, &st)), free(p1);
@@ -188,6 +200,7 @@ static void SiteFileTransferToFile(void **state) {
 	Site site1, site2;
 	char *p0, *p1 = platformTempFilePath("nt_f1"), *p2 = platformTempFilePath("nt_f2");
 
+	(void)state;
 	assert_non_null(f = fopen(p1, "wb")), free(p1);
 	assert_int_equal(fwrite(data, 1, strlen(data), f), strlen(data));
 	fclose(f), f = fopen(p2, "wb"), fclose(f);
@@ -222,6 +235,7 @@ static void SiteFileTransferToFileContinue(void **state) {
 	Site site1, site2;
 	char *p0, *p1 = platformTempFilePath("nt_f1"), *p2 = platformTempFilePath("nt_f2");
 
+	(void)state;
 	assert_non_null(f = fopen(p1, "wb")), free(p1);
 	assert_int_equal(fwrite(data, 1, strlen(data), f), strlen(data));
 	fclose(f), f = fopen(p2, "wb"), fclose(f);
@@ -269,6 +283,8 @@ const char *HttpHeaderResponseFile = "HTTP/1.1 200 OK" HTTP_EOL
  */
 static void SiteHttpNew(void **state) {
 	Site site;
+
+	(void)state;
 	assert_ptr_equal(siteNew(&site, SITE_HTTP, NULL), ErrNoUriSpecified);
 	assert_int_equal(site.type, SITE_HTTP);
 	assert_int_equal(site.site.http.socket.serverSocket, -1);
@@ -282,8 +298,9 @@ static void SiteHttpNew(void **state) {
 static void SiteHttpNewWithPath(void **state) {
 	Site site;
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
-	assert_non_null((mockReceiveStream = tmpfile()));
+	assert_non_null(mockReceiveStream = tmpfile());
 	fwrite(HttpHeaderResponseDir, 1, strlen(HttpHeaderResponseDir), mockReceiveStream), rewind(mockReceiveStream);
 
 	assert_null(siteNew(&site, SITE_HTTP, "http://127.0.0.1"));
@@ -301,8 +318,9 @@ static void SiteHttpGetDirectory(void **state) {
 	UriDetails details;
 	char *wd;
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
-	assert_non_null((mockReceiveStream = tmpfile()));
+	assert_non_null(mockReceiveStream = tmpfile());
 	fwrite(HttpHeaderResponseDir, 1, strlen(HttpHeaderResponseDir), mockReceiveStream), rewind(mockReceiveStream);
 
 	assert_null(siteNew(&site, SITE_HTTP, "http://127.0.0.1"));
@@ -323,10 +341,11 @@ static void SiteHttpGetDirectory(void **state) {
  */
 static void SiteHttpSetDirectory(void **state) {
 	Site site;
-	char *wd = "http://127.0.0.1/foo";
+	const char *wd = "http://127.0.0.1/foo";
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
-	assert_non_null((mockReceiveStream = tmpfile()));
+	assert_non_null(mockReceiveStream = tmpfile());
 	fwrite(HttpHeaderResponseDir, 1, strlen(HttpHeaderResponseDir), mockReceiveStream), rewind(mockReceiveStream);
 
 	assert_null(siteNew(&site, SITE_HTTP, wd)), rewind(mockReceiveStream);
@@ -353,10 +372,11 @@ static void SiteHttpSetDirectory(void **state) {
  */
 static void SiteHttpSetDirectoryFailFile(void **state) {
 	Site site;
-	char *wd = "http://127.0.0.1/foo";
+	const char *wd = "http://127.0.0.1/foo";
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
-	assert_non_null((mockReceiveStream = tmpfile()));
+	assert_non_null(mockReceiveStream = tmpfile());
 	fwrite(HttpHeaderResponseDir, 1, strlen(HttpHeaderResponseDir), mockReceiveStream), rewind(mockReceiveStream);
 
 	assert_null(siteNew(&site, SITE_HTTP, wd)), rewind(mockReceiveStream);
@@ -392,8 +412,9 @@ static void SiteHttpDirEntryGood(void **state) {
 	char length[255] = "";
 	void *d;
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
-	assert_non_null((mockReceiveStream = tmpfile()));
+	assert_non_null(mockReceiveStream = tmpfile());
 
 	/* Setup mocked response */
 	sprintf(length, "content-length: %lu" HTTP_EOL HTTP_EOL, strlen(HttpBody)); /* Deliberately lowercase */
@@ -467,8 +488,9 @@ static void SiteHttpDirEntryBad(void **state) {
 	Site site;
 	char length[255] = "";
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
-	assert_non_null((mockReceiveStream = tmpfile()));
+	assert_non_null(mockReceiveStream = tmpfile());
 
 	/* Setup mocked response */
 	sprintf(length, "content-length: %lu" HTTP_EOL HTTP_EOL, strlen(HttpBody)); /* Deliberately lowercase */
@@ -505,8 +527,9 @@ static void SiteHttpDirEntryApache(void **state) {
 	char length[255] = "";
 	void *d;
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
-	assert_non_null((mockReceiveStream = tmpfile()));
+	assert_non_null(mockReceiveStream = tmpfile());
 
 	/* Setup mocked response */
 	sprintf(length, "content-length: %lu" HTTP_EOL HTTP_EOL, strlen(ApacheHtml)); /* Deliberately lowercase */
@@ -549,8 +572,9 @@ static void SiteHttpDirEntryLighttpd(void **state) {
 	char length[255] = "";
 	void *d;
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
-	assert_non_null((mockReceiveStream = tmpfile()));
+	assert_non_null(mockReceiveStream = tmpfile());
 
 	/* Setup mocked response */
 	sprintf(length, "content-length: %lu" HTTP_EOL HTTP_EOL, strlen(LighttpdHtml)); /* Deliberately lowercase */
@@ -599,8 +623,9 @@ static void SiteHttpDirEntryNewth(void **state) {
 	char length[255] = "";
 	void *d;
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
-	assert_non_null((mockReceiveStream = tmpfile()));
+	assert_non_null(mockReceiveStream = tmpfile());
 
 	/* Setup mocked response */
 	sprintf(length, "transfer-encoding: chunked" HTTP_EOL HTTP_EOL); /* Deliberately lowercase */
@@ -641,8 +666,9 @@ static void SiteHttpDirEntryNginx(void **state) {
 	char length[255] = "";
 	void *d;
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
-	assert_non_null((mockReceiveStream = tmpfile()));
+	assert_non_null(mockReceiveStream = tmpfile());
 
 	/* Setup mocked response */
 	sprintf(length, "content-length: %lu" HTTP_EOL HTTP_EOL, strlen(NginxHttp)); /* Deliberately lowercase */
@@ -687,6 +713,7 @@ static void SiteHttpOpenFile(void **state) {
 
 	char *p1 = platformTempFilePath("nt_f1");
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
 
 	assert_non_null(mockReceiveStream = fopen(p1, "wb+")), free(p1);
@@ -720,6 +747,7 @@ static void SiteHttpOpenFileRejectsError(void **state) {
 	                       "Content-Length: 9" HTTP_EOL HTTP_EOL "not found";
 	Site site;
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
 	assert_non_null(mockReceiveStream = tmpfile());
 	assert_int_equal(fwrite(head, 1, strlen(head), mockReceiveStream), strlen(head)), rewind(mockReceiveStream);
@@ -746,6 +774,7 @@ static void SiteHttpOpenFileFullRangeWithoutContentLength(void **state) {
 	Site site;
 	char buffer[32] = {0};
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
 	assert_non_null(mockReceiveStream = tmpfile());
 	assert_int_equal(fwrite(head, 1, strlen(head), mockReceiveStream), strlen(head)), rewind(mockReceiveStream);
@@ -776,6 +805,7 @@ static void SiteHttpOpenFileTruncatedContentLength(void **state) {
 	Site site;
 	char buffer[32] = {0};
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
 	assert_non_null(mockReceiveStream = tmpfile());
 	assert_int_equal(fwrite(head, 1, strlen(head), mockReceiveStream), strlen(head)), rewind(mockReceiveStream);
@@ -804,6 +834,7 @@ static void SiteHttpOpenFileFullRange(void **state) {
 	Site site;
 	char buffer[32] = {0}, request[1024] = {0};
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
 	assert_non_null(mockSendStream = tmpfile());
 	assert_non_null(mockReceiveStream = tmpfile());
@@ -839,6 +870,7 @@ static void SiteHttpOpenFileFullRangeRejectsMismatchedContentRange(void **state)
 	                       "Content-Range: bytes 0-6/8" HTTP_EOL HTTP_EOL "payload";
 	Site site;
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
 	assert_non_null(mockReceiveStream = tmpfile());
 	assert_int_equal(fwrite(head, 1, strlen(head), mockReceiveStream), strlen(head)), rewind(mockReceiveStream);
@@ -865,6 +897,7 @@ static void SiteHttpOpenFileFullRangeRequires206(void **state) {
 	                       "Content-Range: bytes 0-6/7" HTTP_EOL HTTP_EOL "payload";
 	Site site;
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
 	assert_non_null(mockReceiveStream = tmpfile());
 	assert_int_equal(fwrite(head, 1, strlen(head), mockReceiveStream), strlen(head)), rewind(mockReceiveStream);
@@ -900,6 +933,7 @@ static void SiteHttpOpenFileAttachment(void **state) {
 
 	char *p1 = platformTempFilePath("nt_f1");
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
 
 	assert_non_null(mockReceiveStream = fopen(p1, "wb+")), free(p1);
@@ -944,6 +978,7 @@ static void SiteHttpOpenFileFileName(void **state) {
 
 	char *p1 = platformTempFilePath("nt_f1");
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
 
 	assert_non_null(mockReceiveStream = fopen(p1, "wb+")), free(p1);
@@ -987,6 +1022,7 @@ static void SiteHttpTransferToFile(void **state) {
 
 	char *p0, *p1 = platformTempFilePath("nt_f1"), *p2 = platformTempFilePath("nt_f2");
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
 	assert_non_null(mockReceiveStream = fopen(p2, "wb+")), fclose(mockReceiveStream);
 	assert_non_null(mockReceiveStream = fopen(p1, "wb+")), free(p1);
@@ -1039,6 +1075,7 @@ static void SiteHttpTransferClobberedRequests(void **state) {
 
 	char *p0, *p1 = platformTempFilePath("nt_f1"), *p2 = platformTempFilePath("nt_f2"), buf[49] = {0};
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_SEND | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
 	assert_non_null(mockReceiveStream = fopen(p2, "wb+")), fclose(mockReceiveStream);
 	assert_non_null(mockReceiveStream = fopen(p1, "wb+")), free(p1);
@@ -1056,8 +1093,8 @@ static void SiteHttpTransferClobberedRequests(void **state) {
 	assert_null(siteFileOpenRead(&site1, "foo", -1, -1));
 	assert_null(siteFileOpenWrite(&site2, "nt_f2"));
 
-	assert_int_equal(siteFileRead(&site1, (char *) buf, 20), 20);
-	assert_int_equal(siteFileWrite(&site2, (char *) buf, 20), 20);
+	assert_int_equal(siteFileRead(&site1, buf, 20), 20);
+	assert_int_equal(siteFileWrite(&site2, buf, 20), 20);
 
 	memset(buf, 0, sizeof(buf)), fflush(site2.site.file.file);
 	assert_non_null(test = platformFileOpen(p2, "rb"));
@@ -1074,8 +1111,8 @@ static void SiteHttpTransferClobberedRequests(void **state) {
 	assert_null(siteFileOpenRead(&site1, "foo", -1, -1));
 	assert_null(siteFileOpenWrite(&site2, "nt_f2"));
 
-	assert_int_equal(siteFileRead(&site1, (char *) buf, 20), 20);
-	assert_int_equal(siteFileWrite(&site2, (char *) buf, 20), 20);
+	assert_int_equal(siteFileRead(&site1, buf, 20), 20);
+	assert_int_equal(siteFileWrite(&site2, buf, 20), 20);
 
 	memset(buf, 0, sizeof(buf)), fflush(site2.site.file.file);
 	assert_non_null(test = platformFileOpen(p2, "rb"));

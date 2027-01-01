@@ -1,6 +1,8 @@
 #ifndef NEW_TH_TEST_COMMON_H
 #define NEW_TH_TEST_COMMON_H
 
+/* ReSharper disable CppUnusedIncludeDirective */
+
 #include "../src/server/server.h"
 #include "../src/platform/platform.h"
 #include <string.h>
@@ -22,13 +24,14 @@
 
 static char *sampleText = "Glum-Schwartzkopf,vex'd_by NJ&IQ"; /* 32 characters, each unique */
 
-static void WriteSampleFile(FILE *file, size_t length) {
+static void WriteSampleFile(FILE *file, const size_t length) {
 	const char *content = "123456789\n";
-	size_t i, max = strlen(content);
+	const size_t max = strlen(content);
+	size_t i;
 
 	if (file) {
 		for (i = 0; i < length; ++i)
-			fwrite(content, 1, (length - i) < max ? length - i : max, file);
+			fwrite(content, 1, length - i < max ? length - i : max, file);
 
 		fflush(file);
 	}
@@ -39,16 +42,17 @@ static long FindHttpBodyStart(FILE *stream) {
 
 	rewind(stream);
 	do {
-		int ch = fgetc(stream);
+		const int ch = fgetc(stream);
 		switch (ch) {
-			case '\n':
+			case '\n': {
 				if (match) {
-				case '\r':
-					++match;
-					break;
-				} else
+					case '\r':
+						++match;
+						break;
+					}
 				default:
-				match = 0;
+					match = 0;
+				}
 				break;
 			case EOF:
 				return -1;
@@ -60,7 +64,8 @@ static long FindHttpBodyStart(FILE *stream) {
 }
 
 static PlatformFileOffset GetStreamRemaining(FILE *file) {
-	PlatformFileOffset pos = platformFileTell(file), total;
+	const PlatformFileOffset pos = platformFileTell(file);
+	PlatformFileOffset total;
 	platformFileSeek(file, 0, SEEK_END);
 	total = platformFileTell(file);
 	platformFileSeek(file, pos, SEEK_SET);
@@ -70,7 +75,9 @@ static PlatformFileOffset GetStreamRemaining(FILE *file) {
 static void CompareStreams(void **state, FILE *stream1, FILE *stream2) {
 	int a, b;
 	unsigned long pos = 0;
-	PlatformFileOffset lenA = GetStreamRemaining(stream1), lenB = GetStreamRemaining(stream2);
+	const PlatformFileOffset lenA = GetStreamRemaining(stream1), lenB = GetStreamRemaining(stream2);
+
+	(void)state;
 	assert_int_equal(lenA, lenB);
 
 	do {

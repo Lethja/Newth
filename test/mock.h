@@ -1,6 +1,8 @@
 #ifndef NEW_TH_TEST_MOCK_H
 #define NEW_TH_TEST_MOCK_H
 
+/* ReSharper disable CppUnusedIncludeDirective */
+
 #include "common.h"
 #include "../src/platform/platform.h"
 #include <string.h>
@@ -26,10 +28,11 @@ static void MockMalloc(void **state) {
 	void *test;
 	mockReset();
 
-	assert_non_null((test = malloc(1)));
+	(void)state;
+	assert_non_null(test = malloc(1));
 	free(test);
 	mockOptions = MOCK_ALLOC_NO_MEMORY;
-	assert_null((test = malloc(1)));
+	assert_null(test = malloc(1));
 	assert_int_equal(platformSocketGetLastError(), ENOMEM);
 	if (test)
 		free(test);
@@ -40,6 +43,7 @@ static void MockMalloc(void **state) {
  */
 static void MockRealloc(void **state) {
 	void *test, *new;
+	(void)state;
 	mockReset();
 
 	test = malloc(1);
@@ -62,9 +66,11 @@ static void MockRealloc(void **state) {
  * This test ensures that Berkley socket function recv() can be mocked correctly by the CMocka library
  */
 static void MockReceive(void **state) {
-	size_t i = SB_DATA_SIZE * 2, received;
+	const size_t i = SB_DATA_SIZE * 2;
+	size_t received;
 	char junkData[SB_DATA_SIZE * 2] = "";
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_RECEIVE, mockReceiveMaxBuf = i;
 
 	/* Receive should return the amount of data we ask of it */
@@ -101,6 +107,7 @@ static void MockReceiveStream(void **state) {
 	                         " Urna porttitor rhoncus dolor purus non enim praesent elementum facilisis."
 	                         " Cras sed felis eget velit aliquet sagittis id consectetur.";
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_RECEIVE, mockReceiveMaxBuf = MOCK_RECV_BUFR_LEN;
 	i = strlen(
 	    SampleData), mockReceiveStream = tmpfile();
@@ -147,6 +154,7 @@ static void MockReceiveStreamCount(void **state) {
 	                         " Urna porttitor rhoncus dolor purus non enim praesent elementum facilisis."
 	                         " Cras sed felis eget velit aliquet sagittis id consectetur.";
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_RECEIVE | MOCK_RECEIVE_COUNT, mockReceiveMaxBuf = 32;
 	i = strlen(SampleData), mockReceiveStream = tmpfile();
 
@@ -176,9 +184,11 @@ static void MockReceiveStreamCount(void **state) {
  * This test ensures that Berkley socket function send() can be mocked correctly by the CMocka library
  */
 static void MockSend(void **state) {
-	size_t i, bufferMax = ((SB_DATA_SIZE * 2) / 32) - 1, sent;
+	size_t i, sent;
+	const size_t bufferMax = SB_DATA_SIZE * 2 / 32 - 1;
 	char junkData[SB_DATA_SIZE * 2] = "";
 
+	(void)state;
 	strcpy(junkData, sampleText);
 	for (i = 1; i < bufferMax; ++i)
 		strcat(junkData, sampleText);
@@ -223,6 +233,7 @@ static void MockHttpBodyFindStart(void **state) {
 	FILE *tmpFile1 = tmpfile(), *tmpFile2;
 	long correctPosition, testPosition;
 
+	(void)state;
 	assert_non_null(tmpFile1), fwrite(http, strlen(http), 1, tmpFile1), correctPosition = ftell(tmpFile1);
 
 	fwrite(body, strlen(body), 1, tmpFile1);

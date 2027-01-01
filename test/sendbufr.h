@@ -1,6 +1,8 @@
 #ifndef NEW_TH_TEST_SOCKET_BUFFER_H
 #define NEW_TH_TEST_SOCKET_BUFFER_H
 
+/* ReSharper disable CppUnusedIncludeDirective */
+
 #include "../src/server/sendbufr.h"
 #include <errno.h>
 #include <string.h>
@@ -25,6 +27,7 @@
 static void SendBufferMemoryFree(void **state) {
 	SendBuffer socketBuffer = sendBufferNew(0, 0);
 
+	(void)state;
 #ifdef MOCK
 	mockReset();
 #endif
@@ -48,6 +51,8 @@ static void SendBufferTextWrite(void **state) {
 	const size_t textLen = strlen(text);
 	char *path = platformTempFilePath("nt_SocketTextWrite_Send.txt");
 	SendBuffer socketBuffer = sendBufferNew(0, 0);
+
+	(void)state;
 	mockOptions = MOCK_SEND, mockSendMaxBuf = BUFSIZ, mockSendStream = fopen(path, "wb"), free(path);
 	assert_int_equal(textLen, sendBufferWriteText(&socketBuffer, text));
 	assert_int_equal(textLen, platformFileTell(mockSendStream));
@@ -62,6 +67,8 @@ static void SendBufferDataWrite(void **state) {
 	const size_t dataLen = strlen(data);
 	char *path = platformTempFilePath("nt_SocketDataWrite_Send.txt");
 	SendBuffer socketBuffer = sendBufferNew(0, 0);
+
+	(void)state;
 	mockOptions = MOCK_SEND, mockSendMaxBuf = BUFSIZ, mockSendStream = fopen(path, "wb"), free(path);
 	assert_int_equal(dataLen, sendBufferWriteData(&socketBuffer, data, dataLen));
 	assert_int_equal(dataLen, platformFileTell(mockSendStream));
@@ -76,6 +83,8 @@ static void SendBufferSocketFlush(void **state) {
 	const size_t textLen = strlen(text), bufSize = 5;
 	char *path = platformTempFilePath("nt_SocketFlush_Send.txt");
 	SendBuffer socketBuffer = sendBufferNew(0, 0);
+
+	(void)state;
 	mockOptions = MOCK_SEND, mockSendMaxBuf = bufSize, mockSendStream = fopen(path, "wb"), free(path);
 
 	#pragma region Write some text that will overflow
@@ -114,7 +123,7 @@ static void SendBufferSocketFlush(void **state) {
 
 	#pragma region Flush where all remaining data is sent
 	mockSendMaxBuf = BUFSIZ;
-	assert_int_equal(textLen - (bufSize * 3), sendBufferFlush(&socketBuffer));
+	assert_int_equal(textLen - bufSize * 3, sendBufferFlush(&socketBuffer));
 	assert_int_equal(textLen, platformFileTell(mockSendStream));
 	fflush(mockSendStream);
 	assert_false(socketBuffer.buffer); /* Break here for manual verification */

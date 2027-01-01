@@ -1,6 +1,8 @@
 #ifndef NEW_TH_TEST_REQUEST_H
 #define NEW_TH_TEST_REQUEST_H
 
+/* ReSharper disable CppUnusedIncludeDirective */
+
 #include "common.h"
 #include "../src/server/server.h"
 #include "../src/platform/platform.h"
@@ -30,6 +32,7 @@ static void RequestSmallFile(void **state) {
 	FILE *read = fopen(p1, "w+b");
 	mockSendStream = fopen(p2, "w+b"), free(p2);
 
+	(void)state;
 	mockOptions = MOCK_SEND, mockSendMaxBuf = BUFSIZ, WriteSampleFile(read, SB_DATA_SIZE);
 
 	assert_non_null(globalRootPath = malloc(FILENAME_MAX));
@@ -58,6 +61,7 @@ static void RequestResumeFile(void **state) {
 	FILE *read = fopen(p1, "w+b");
 	mockSendStream = fopen(p2, "w+b"), free(p2);
 
+	(void)state;
 	mockOptions = MOCK_SEND, mockSendMaxBuf = BUFSIZ, WriteSampleFile(read, SB_DATA_SIZE);
 
 	assert_non_null(globalRootPath = malloc(FILENAME_MAX));
@@ -88,6 +92,7 @@ static void RequestResumeTotalFile(void **state) {
 	long bodyStart;
 	mockSendStream = fopen(p2, "w+b"), free(p2);
 
+	(void)state;
 	mockOptions = MOCK_SEND, mockSendMaxBuf = BUFSIZ, WriteSampleFile(read, SB_DATA_SIZE);
 
 	assert_non_null(globalRootPath = malloc(FILENAME_MAX));
@@ -123,6 +128,7 @@ static void TransferInterruptStart(void **state) {
 	FILE *read = fopen(p1, "w+b");
 	mockSendStream = fopen(p2, "w+b"), free(p2);
 
+	(void)state;
 	mockOptions = MOCK_SEND, mockSendMaxBuf = BUFSIZ, WriteSampleFile(read, SB_DATA_SIZE), mockSendError = EPIPE;
 
 	assert_non_null(read);
@@ -151,6 +157,7 @@ static void TransferInterruptMiddle(void **state) {
 	int i = 0;
 	mockSendStream = fopen(p2, "w+b"), free(p2);
 
+	(void)state;
 	mockOptions = MOCK_SEND, mockSendMaxBuf = 10, WriteSampleFile(read, SB_DATA_SIZE);
 
 	assert_non_null(read);

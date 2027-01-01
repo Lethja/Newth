@@ -1,6 +1,8 @@
 #ifndef NEW_DL_TEST_XML_H
 #define NEW_DL_TEST_XML_H
 
+/* ReSharper disable CppUnusedIncludeDirective */
+
 #include "../src/client/xml.h"
 
 #pragma clang diagnostic push
@@ -40,15 +42,18 @@ static void XmlExtractHtmlAttributeValue(void **state) {
 	const char *element1 = "A", *good = "href";
 	char *element = XmlFindElement(HtmlBody, element1), *attribute, *value;
 
+	(void)state;
 	assert_non_null(element);
 	assert_non_null((attribute = XmlFindAttribute(element, good)));
-	assert_non_null((value) = XmlExtractAttributeValue(attribute));
+	assert_non_null(value = XmlExtractAttributeValue(attribute));
 	assert_string_equal(value, "file1.txt"), free(value);
 }
 
 static void XmlFindExtractAttribute(void **state) {
 	const char *element1 = "BODY", *element2 = "a", *bad = "FOOBAR", *good = "HREF";
 	char *element = XmlFindElement(HtmlBody, element1), *attribute;
+
+	(void)state;
 	assert_non_null(element);
 
 	assert_null((attribute = XmlExtractAttribute(element, good))); /* <body> has no attributes, null should return */
@@ -64,6 +69,7 @@ static void XmlFindExtractElement(void **state) {
 	const char *good1 = "BODY", *good2 = "a", *bad1 = "FOOBAR", *bad2 = "HREF";
 	char *element;
 
+	(void)state;
 	assert_null(XmlExtractElement(HtmlBody, bad1));
 	assert_null(XmlExtractElement(HtmlBody, bad2));
 	assert_non_null((element = XmlExtractElement(HtmlBody, good1)));
@@ -77,6 +83,8 @@ static void XmlFindExtractElement(void **state) {
 static void XmlFindHtmlAttributePtr(void **state) {
 	const char *element1 = "BODY", *element2 = "a", *bad = "FOOBAR", *good = "HREF";
 	char *element = XmlFindElement(HtmlBody, element1), *attribute;
+
+	(void)state;
 	assert_non_null(element);
 
 	assert_null((attribute = XmlFindAttribute(element, good))); /* <body> has no attributes, null should return */
@@ -91,6 +99,7 @@ static void XmlFindHtmlElementPtr(void **state) {
 	const char *good1 = "BODY", *good2 = "a", *bad1 = "FOOBAR", *bad2 = "HREF";
 	char *element;
 
+	(void)state;
 	assert_null(XmlFindElement(HtmlBody, bad1));
 	assert_null(XmlFindElement(HtmlBody, bad2));
 	assert_non_null((element = XmlFindElement(HtmlBody, good1)));

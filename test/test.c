@@ -1,3 +1,5 @@
+/* ReSharper disable CppUnusedIncludeDirective */
+
 #pragma region CMocka Headers
 
 #include <stdarg.h>

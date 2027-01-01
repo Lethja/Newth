@@ -1,6 +1,8 @@
 #ifndef NEW_DL_TEST_SOCKET_BUFFER_H
 #define NEW_DL_TEST_SOCKET_BUFFER_H
 
+/* ReSharper disable CppUnusedIncludeDirective */
+
 #include "../src/client/recvbufr.h"
 #include <errno.h>
 #include <limits.h>
@@ -27,9 +29,9 @@ static void RecvBufferCopyBetween(void **state) {
 	char *copy;
 
 	RecvBuffer socketBuffer = {0};
-	char input[] = "The quick brown fox jumps over the lazy dog";
+	const char input[] = "The quick brown fox jumps over the lazy dog";
 	char output[sizeof(input)] = {0};
-
+	(void)state;
 	socketBuffer.max = socketBuffer.len = strlen(input + 1);
 	assert_non_null(socketBuffer.buffer = malloc(strlen(input) + 1));
 	assert_non_null(strcpy(socketBuffer.buffer, input));
@@ -47,6 +49,8 @@ static void RecvBufferCopyBetween(void **state) {
  */
 static void RecvBufferMemoryFree(void **state) {
 	RecvBuffer socketBuffer = {0};
+
+	(void)state;
 
 #ifdef MOCK
 	mockReset();
@@ -75,6 +79,9 @@ static void RecvBufferClear(void **state) {
 #endif
 
 	socketBuffer.buffer = malloc(10);
+
+	(void)state;
+
 	assert_non_null(&socketBuffer.buffer);
 	recvBufferClear(&socketBuffer);
 	assert_null(socketBuffer.buffer);
@@ -89,9 +96,10 @@ static void RecvBufferClear(void **state) {
  * This test ensures that recvBufferSetLengthChunk() sets the socket buffer into chunk parsing mode correctly
  */
 static void ReceiveSetLengthChunk(void **state) {
-	RecvBuffer socketBuffer;
+	RecvBuffer socketBuffer = {0};
 
-	memset(&socketBuffer, 0, sizeof(RecvBuffer));
+	(void)state;
+
 	recvBufferSetLengthChunk(&socketBuffer);
 	assert_true(socketBuffer.options);
 	assert_true(socketBuffer.options & RECV_BUFFER_DATA_LENGTH_CHUNK);
@@ -116,9 +124,10 @@ static void ReceiveSetLengthChunk(void **state) {
  * This test ensures that recvBufferSetLengthComplete() marks the socket buffer as request complete correctly
  */
 static void ReceiveSetLengthComplete(void **state) {
-	RecvBuffer socketBuffer;
+	RecvBuffer socketBuffer = {0};
 
-	memset(&socketBuffer, 0, sizeof(RecvBuffer));
+	(void)state;
+
 	recvBufferSetLengthComplete(&socketBuffer);
 	assert_true(socketBuffer.options);
 	assert_false(socketBuffer.options & RECV_BUFFER_DATA_LENGTH_CHUNK);
@@ -143,9 +152,10 @@ static void ReceiveSetLengthComplete(void **state) {
  * This test ensures that recvBufferSetLengthKnown() sets the socket buffer is set into length known mode correctly
  */
 static void ReceiveSetLengthKnown(void **state) {
-	RecvBuffer socketBuffer;
+	RecvBuffer socketBuffer = {0};
 
-	memset(&socketBuffer, 0, sizeof(RecvBuffer));
+	(void)state;
+
 	recvBufferSetLengthKnown(&socketBuffer, 69);
 	assert_true(socketBuffer.options);
 	assert_true(socketBuffer.options & RECV_BUFFER_DATA_LENGTH_KNOWN);
@@ -170,9 +180,10 @@ static void ReceiveSetLengthKnown(void **state) {
  * This test ensures that recvBufferSetLengthToken() set the socket buffer is set into token parsing mode correctly
  */
 static void ReceiveSetLengthToken(void **state) {
-	RecvBuffer socketBuffer;
+	RecvBuffer socketBuffer = {0};
 
-	memset(&socketBuffer, 0, sizeof(RecvBuffer));
+	(void)state;
+
 	recvBufferSetLengthToken(&socketBuffer, HTTP_EOL HTTP_EOL, 4);
 	assert_true(socketBuffer.options);
 	assert_true(socketBuffer.options & RECV_BUFFER_DATA_LENGTH_TOKEN);
@@ -197,9 +208,10 @@ static void ReceiveSetLengthToken(void **state) {
  * This test ensures that recvBufferSetLengthUnknown() set the socket buffer is set into unknown mode correctly
  */
 static void ReceiveSetLengthUnknown(void **state) {
-	RecvBuffer socketBuffer;
+	RecvBuffer socketBuffer = {0};
 
-	memset(&socketBuffer, 0, sizeof(RecvBuffer));
+	(void)state;
+
 	recvBufferSetLengthUnknown(&socketBuffer, 69);
 	assert_false(socketBuffer.options & RECV_BUFFER_DATA_LENGTH_CHUNK);
 	assert_false(socketBuffer.options & RECV_BUFFER_DATA_LENGTH_KNOWN);
@@ -221,15 +233,18 @@ static void ReceiveSetLengthUnknown(void **state) {
 #ifdef MOCK
 
 /**
- * This test simulates a situation where a HTTP request is being called and the end of the header overshoots into a
+ * This test simulates a situation where the HTTP request is being called and the end of the header overshoots into a
  * chunk encoded body. In particular the switch between token mode and chuck mode in the buffer should account for the
  * fact that some of the body may already have be loaded into the buffer and should adjust where the next chunk is
  * so that it is resynchronized with the current buffer position before recvAppend() is called
  */
 static void ReceiveComputePreBufferedChunk(void **state) {
 	const char *d1 = "2B" HTTP_EOL "The quick brow", *d2 = "n fox jumps over the lazy dog" HTTP_EOL "0" HTTP_EOL;
-	char expect[] = "The quick brown fox jumps over the lazy dog", output[53] = {0};
+	const char expect[] = "The quick brown fox jumps over the lazy dog";
+	char output[53] = {0};
 	RecvBuffer socketBuffer = {0};
+
+	(void)state;
 
 	#pragma region Prepare Simulation State
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
@@ -259,8 +274,11 @@ static void ReceiveComputePreBufferedChunk(void **state) {
  */
 static void ReceiveComputePreBufferedChunkMulti(void **state) {
 	const char *d1 = "13" HTTP_EOL "The quick brown fox" HTTP_EOL "18" HTTP_EOL " jumps over the ", *d2 = "lazy dog" HTTP_EOL "0" HTTP_EOL;
-	char expect[] = "The quick brown fox jumps over the lazy dog", output[53] = {0};
+	const char expect[] = "The quick brown fox jumps over the lazy dog";
+	char output[53] = {0};
 	RecvBuffer socketBuffer = {0};
+
+	(void)state;
 
 	#pragma region Prepare Simulation State
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
@@ -291,8 +309,11 @@ static void ReceiveComputePreBufferedChunkMulti(void **state) {
  */
 static void ReceiveComputePreBufferedChunkOverlap(void **state) {
 	const char *d1 = "13" HTTP_EOL "The quick brown fox" HTTP_EOL "1", *d2 = "8" HTTP_EOL " jumps over the lazy dog" HTTP_EOL "0" HTTP_EOL;
-	char expect[] = "The quick brown fox jumps over the lazy dog", output[53] = {0};
+	const char expect[] = "The quick brown fox jumps over the lazy dog";
+	char output[53] = {0};
 	RecvBuffer socketBuffer = {0};
+
+	(void)state;
 
 	#pragma region Prepare Simulation State
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
@@ -324,6 +345,8 @@ static void ReceiveDitch(void **state) {
 	RecvBuffer socketBuffer = {0};
 	char buf[11] = {0};
 
+	(void)state;
+
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
 
 	assert_null(recvBufferAppend(&socketBuffer, 10));
@@ -350,6 +373,8 @@ static void ReceiveFetch(void **state) {
 	RecvBuffer socketBuffer = {0};
 	char buf[11] = {0};
 
+	(void)state;
+
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
 
 	assert_null(recvBufferAppend(&socketBuffer, 10));
@@ -372,9 +397,12 @@ static void ReceiveFetch(void **state) {
 static void ReceiveFetchChunk(void **state) {
 	RecvBuffer socketBuffer;
 
-	char sample[] = "4" HTTP_EOL "This" HTTP_EOL "3" HTTP_EOL " is" HTTP_EOL "2" HTTP_EOL" a" HTTP_EOL "5" HTTP_EOL " test" HTTP_EOL "0" HTTP_EOL HTTP_EOL;
-	char expect[] = "This is a test", output[sizeof(sample)] = {0};
-	size_t max = strlen(sample);
+	const char sample[] = "4" HTTP_EOL "This" HTTP_EOL "3" HTTP_EOL " is" HTTP_EOL "2" HTTP_EOL" a" HTTP_EOL "5" HTTP_EOL " test" HTTP_EOL "0" HTTP_EOL HTTP_EOL;
+	const char expect[] = "This is a test";
+	char output[sizeof(sample)] = {0};
+	const size_t max = strlen(sample);
+
+	(void)state;
 
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
 	mockReceiveStream = tmpfile(), fwrite(sample, 1, max, mockReceiveStream), rewind(mockReceiveStream);
@@ -395,8 +423,10 @@ static void ReceiveFetchChunk(void **state) {
 static void ReceiveFetchChunkEmpty(void **state) {
 	RecvBuffer socketBuffer;
 
-	char sample[] = "0" HTTP_EOL;
-	size_t max = strlen(sample);
+	const char sample[] = "0" HTTP_EOL;
+	const size_t max = strlen(sample);
+
+	(void)state;
 
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
 	mockReceiveStream = tmpfile(), fwrite(sample, 1, max, mockReceiveStream), rewind(mockReceiveStream);
@@ -415,9 +445,11 @@ static void ReceiveFetchChunkEmpty(void **state) {
 static void ReceiveFetchChunkIterateAligned(void **state) {
 	RecvBuffer socketBuffer;
 
-	char sample[] = "4" HTTP_EOL "This" HTTP_EOL "3" HTTP_EOL " is" HTTP_EOL "2" HTTP_EOL" a" HTTP_EOL "5" HTTP_EOL " test" HTTP_EOL "0" HTTP_EOL HTTP_EOL;
+	const char sample[] = "4" HTTP_EOL "This" HTTP_EOL "3" HTTP_EOL " is" HTTP_EOL "2" HTTP_EOL" a" HTTP_EOL "5" HTTP_EOL " test" HTTP_EOL "0" HTTP_EOL HTTP_EOL;
 	char output[sizeof(sample)] = {0};
-	size_t max = strlen(sample);
+	const size_t max = strlen(sample);
+
+	(void)state;
 
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_RECEIVE | MOCK_RECEIVE_COUNT;
 	mockReceiveStream = tmpfile(), fwrite(sample, 1, max, mockReceiveStream), rewind(mockReceiveStream);
@@ -463,9 +495,11 @@ static void ReceiveFetchChunkIterateAligned(void **state) {
 static void ReceiveFetchChunkIterateUnaligned(void **state) {
 	RecvBuffer socketBuffer;
 
-	char sample[] = "4" HTTP_EOL "This" HTTP_EOL "3" HTTP_EOL " is" HTTP_EOL "2" HTTP_EOL" a" HTTP_EOL "5" HTTP_EOL " test" HTTP_EOL "0" HTTP_EOL HTTP_EOL;
+	const char sample[] = "4" HTTP_EOL "This" HTTP_EOL "3" HTTP_EOL " is" HTTP_EOL "2" HTTP_EOL" a" HTTP_EOL "5" HTTP_EOL " test" HTTP_EOL "0" HTTP_EOL HTTP_EOL;
 	char output[sizeof(sample)] = {0};
-	size_t max = strlen(sample);
+	const size_t max = strlen(sample);
+
+	(void)state;
 
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_RECEIVE | MOCK_RECEIVE_COUNT;
 	mockReceiveStream = tmpfile(), fwrite(sample, 1, max, mockReceiveStream), rewind(mockReceiveStream);
@@ -511,8 +545,10 @@ static void ReceiveFetchChunkIterateUnaligned(void **state) {
 static void ReceiveFetchChunkMalformed(void **state) {
 	RecvBuffer socketBuffer;
 
-	char sample[] = "4" HTTP_EOL "This" HTTP_EOL "3" HTTP_EOL " is" HTTP_EOL "3" HTTP_EOL" a" HTTP_EOL "4" HTTP_EOL " test" HTTP_EOL "0" HTTP_EOL HTTP_EOL;
-	size_t max = strlen(sample);
+	const char sample[] = "4" HTTP_EOL "This" HTTP_EOL "3" HTTP_EOL " is" HTTP_EOL "3" HTTP_EOL" a" HTTP_EOL "4" HTTP_EOL " test" HTTP_EOL "0" HTTP_EOL HTTP_EOL;
+	const size_t max = strlen(sample);
+
+	(void)state;
 
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
 	mockReceiveStream = tmpfile(), fwrite(sample, 1, max, mockReceiveStream), rewind(mockReceiveStream);
@@ -530,8 +566,10 @@ static void ReceiveFetchChunkMalformed(void **state) {
 static void ReceiveFetchChunkMalformedStart(void **state) {
 	RecvBuffer socketBuffer;
 
-	char sample[] = "3" HTTP_EOL "Error";
-	size_t max = strlen(sample);
+	const char sample[] = "3" HTTP_EOL "Error";
+	const size_t max = strlen(sample);
+
+	(void)state;
 
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
 	mockReceiveStream = tmpfile(), fwrite(sample, 1, max, mockReceiveStream), rewind(mockReceiveStream);
@@ -548,10 +586,10 @@ static void ReceiveFetchChunkMalformedStart(void **state) {
  */
 static void ReceiveFetchChuckNonBlocking(void **state) {
 	RecvBuffer socketBuffer = {0};
-	char sample[] = "4" HTTP_EOL "This" HTTP_EOL "3" HTTP_EOL " is" HTTP_EOL "2" HTTP_EOL" a" HTTP_EOL "5" HTTP_EOL " test" HTTP_EOL "0" HTTP_EOL HTTP_EOL;
+	const char sample[] = "4" HTTP_EOL "This" HTTP_EOL "3" HTTP_EOL " is" HTTP_EOL "2" HTTP_EOL" a" HTTP_EOL "5" HTTP_EOL " test" HTTP_EOL "0" HTTP_EOL HTTP_EOL;
 	char output[sizeof(sample)] = {0};
-	size_t max = strlen(sample);
-
+	const size_t max = strlen(sample);
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
 	mockReceiveStream = tmpfile(), fwrite(sample, 1, max, mockReceiveStream), rewind(mockReceiveStream);
 	recvBufferSetLengthChunk(&socketBuffer);
@@ -584,9 +622,9 @@ static void ReceiveFetchChuckNonBlocking(void **state) {
 static void ReceiveFetchChunkOverflow(void **state) {
 	RecvBuffer socketBuffer;
 
-	char sample[] = "5" HTTP_EOL "Err";
-	size_t max = strlen(sample);
-
+	const char sample[] = "5" HTTP_EOL "Err";
+	const size_t max = strlen(sample);
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
 	mockReceiveStream = tmpfile(), fwrite(sample, 1, max, mockReceiveStream), rewind(mockReceiveStream);
 
@@ -604,9 +642,9 @@ static void ReceiveFetchChunkOverflow(void **state) {
 static void ReceiveFetchChunkOverflowExact(void **state) {
 	RecvBuffer socketBuffer;
 
-	char sample[] = "5" HTTP_EOL "Error";
-	size_t max = strlen(sample);
-
+	const char sample[] = "5" HTTP_EOL "Error";
+	const size_t max = strlen(sample);
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
 	mockReceiveStream = tmpfile(), fwrite(sample, 1, max, mockReceiveStream), rewind(mockReceiveStream);
 
@@ -625,9 +663,9 @@ static void ReceiveFetchChunkOverflowMalformed(void **state) {
 	RecvBuffer socketBuffer;
 	const char *e;
 
-	char sample[] = "5Error" HTTP_EOL;
-	size_t max = strlen(sample);
-
+	const char sample[] = "5Error" HTTP_EOL;
+	const size_t max = strlen(sample);
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
 	mockReceiveStream = tmpfile(), fwrite(sample, 1, max, mockReceiveStream), rewind(mockReceiveStream);
 
@@ -645,6 +683,8 @@ static void ReceiveFetchChunkOverflowMalformed(void **state) {
 static void ReceiveFetchNonBlocking(void **state) {
 	RecvBuffer socketBuffer = {0};
 	char buf[11] = {0};
+
+	(void)state;
 
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_RECEIVE, mockSendMaxBuf = mockReceiveMaxBuf = 1024;
 
@@ -686,10 +726,12 @@ static void ReceiveFetchNonBlocking(void **state) {
  */
 static void ReceiveFind(void **state) {
 	const char *data = "The quick brown fox jumps over the lazy dog";
-	size_t len = strlen(data);
+	const size_t len = strlen(data);
 
 	RecvBuffer socketBuffer = {0};
 	PlatformFileOffset pos;
+
+	(void)state;
 
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_RECEIVE, mockReceiveMaxBuf = len;
 	mockReceiveStream = tmpfile(), fwrite(data, 1, len, mockReceiveStream), rewind(mockReceiveStream);
@@ -709,9 +751,11 @@ static void ReceiveFind(void **state) {
  */
 static void ReceiveFindDitch(void **state) {
 	const char *data = "The quick brown fox jumps over the lazy dog";
-	size_t len = strlen(data);
-
+	const size_t len = strlen(data);
 	RecvBuffer socketBuffer = {0};
+
+	(void)state;
+
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_RECEIVE, mockReceiveMaxBuf = len;
 	mockReceiveStream = tmpfile(), fwrite(data, 1, len, mockReceiveStream), rewind(mockReceiveStream);
 
@@ -730,9 +774,10 @@ static void ReceiveFindDitch(void **state) {
  */
 static void ReceiveFindFetch(void **state) {
 	const char *data = "The quick brown fox jumps over the lazy dog";
-	size_t len = strlen(data);
-
+	const size_t len = strlen(data);
 	RecvBuffer socketBuffer = {0};
+
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_RECEIVE, mockReceiveMaxBuf = len;
 	mockReceiveStream = tmpfile(), fwrite(data, 1, len, mockReceiveStream), rewind(mockReceiveStream);
 
@@ -754,6 +799,7 @@ static void ReceiveSend(void **state) {
 	const char *data = "The quick brown fox jumps over the lazy dog";
 	char *res;
 
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_RECEIVE | MOCK_SEND;
 	mockReceiveMaxBuf = mockSendMaxBuf = 1024, mockSendStream = tmpfile();
 
@@ -772,7 +818,7 @@ static void ReceiveSend(void **state) {
 static void ReceiveSendReconnect(void **state) {
 	RecvBuffer socketBuffer;
 	const char *data = "The quick brown fox jumps over the lazy dog", *e;
-
+	(void)state;
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_RECEIVE | MOCK_SEND, mockReceiveMaxBuf = mockSendMaxBuf = 1024;
 	/* Initial connection establishment */
 	assert_null(recvBufferNewFromUri(&socketBuffer, "http://127.0.0.1", 0));
@@ -798,6 +844,8 @@ static void ReceiveUpdateSocket(void **state) {
 
 	UriDetails details = uriDetailsNewFrom("http://127.0.0.1:8080/foo?bar");
 	SOCKET sock = 1;
+
+	(void)state;
 
 	mockReset(), mockOptions = MOCK_CONNECT | MOCK_RECEIVE, mockReceiveMaxBuf = 1024;
 	memset(&address, CHAR_MIN, sizeof(SocketAddress));
