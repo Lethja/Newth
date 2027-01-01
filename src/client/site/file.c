@@ -55,7 +55,7 @@ static inline void FillFileMeta(char *path, SiteFileMeta *siteFileMeta) {
  * @param path In: The relative path from this uri
  * @return A system path
  */
-static inline char *ResolveToSystemPath(char *uri, char *path) {
+static inline char *ResolveToSystemPath(const char *uri, const char *path) {
 	char *fullPath, *sysPath;
 
 	if ((fullPath = uriPathAbsoluteAppend(&uri[7], path))) {
@@ -74,18 +74,18 @@ static inline char *ResolveToSystemPath(char *uri, char *path) {
 /**
  * Open a file for reading or writing
  * @param self The site to open a file on
- * @param path The absolute or relative path to open in regards to the site
- * @param mode The mode to 'fopen()' mode to open file in
- * @return NULL on success, user friendly error message otherwise
+ * @param path The absolute or relative path to open in regard to the site
+ * @param mode The mode to open file in (standard C strings)
+ * @return NULL on success, user-friendly error message otherwise
  */
 static inline const char *FileOpen(FileSite *self, const char *path, const char *mode) {
 	char *fullPath;
 	fileSiteSchemeFileClose(self);
 
-	if (!(fullPath = ResolveToSystemPath(self->fullUri, (char *) path)))
+	if (!((fullPath = ResolveToSystemPath(self->fullUri, (char *) path))))
 		return strerror(errno);
 
-	if (!(self->file = platformFileOpen(fullPath, mode))) {
+	if (!((self->file = platformFileOpen(fullPath, mode)))) {
 		free(fullPath);
 		return strerror(errno);
 	}
@@ -107,7 +107,7 @@ int fileSiteSchemeWorkingDirectorySet(FileSite *self, const char *path) {
 		return -1;
 
 	fullPath = &fullPath[7];
-	if (!(fullPath = uriPathAbsoluteAppend(fullPath, path)))
+	if (!((fullPath = uriPathAbsoluteAppend(fullPath, path))))
 		return -1;
 
 	nativePath = platformPathFileSchemePathToSystem(fullPath), free(fullPath);
@@ -142,7 +142,7 @@ void fileSiteSchemeFree(FileSite *self) {
 		free(self->fullUri);
 }
 
-char *fileSiteSchemeWorkingDirectoryGet(FileSite *self) {
+char *fileSiteSchemeWorkingDirectoryGet(const FileSite *self) {
 	return self->fullUri;
 }
 
@@ -163,7 +163,7 @@ char *fileSiteSchemeNew(FileSite *self, const char *path) {
 		} else
 			return strerror(errno);
 	} else {
-		if (!(sysDir = malloc(FILENAME_MAX)))
+		if (!((sysDir = malloc(FILENAME_MAX))))
 			return strerror(errno);
 
 		if (!platformGetWorkingDirectory(sysDir, FILENAME_MAX)) {
@@ -180,13 +180,13 @@ void fileSiteSchemeDirectoryListingClose(void *listing) {
 	platformDirClose(listing);
 }
 
-char *fileSiteSchemeDirectoryListingEntryStat(void *listing, void *entry, SiteFileMeta *meta) {
+char *fileSiteSchemeDirectoryListingEntryStat(void *listing, const void *entry, SiteFileMeta *meta) {
 	PlatformFileStat st;
-	SiteFileMeta *e = entry;
+	const SiteFileMeta *e = entry;
 	const char *p = platformDirPath(listing);
 	char *entryPath;
 
-	if (!p || !(entryPath = malloc(strlen(e->name) + strlen(p) + 2)))
+	if (!p || !((entryPath = malloc(strlen(e->name) + strlen(p) + 2))))
 		return 0;
 
 	platformPathCombine(entryPath, p, e->name);
@@ -212,10 +212,10 @@ char *fileSiteSchemeDirectoryListingEntryStat(void *listing, void *entry, SiteFi
 
 #pragma clang diagnostic push
 #pragma ide diagnostic ignored "UnusedParameter"
-void *fileSiteSchemeDirectoryListingOpen(FileSite *self, char *path) {
+void *fileSiteSchemeDirectoryListingOpen(const FileSite *self, const char *path) {
 	char *fullPath, *nativePath;
 
-	if (!(fullPath = uriPathAbsoluteAppend(self->fullUri, path)))
+	if (!((fullPath = uriPathAbsoluteAppend(self->fullUri, path))))
 		return NULL;
 
 	nativePath = platformPathFileSchemeToSystem(fullPath), free(fullPath);
@@ -244,16 +244,16 @@ void *fileSiteSchemeDirectoryListingRead(void *listing) {
 	SiteFileMeta *siteEntry;
 
 fileSiteReadDirectoryListing_skip:
-	if (!(entry = platformDirRead(listing)) || !(name = platformDirEntryGetName(entry, &nameLen)) || !nameLen)
+	if (!((entry = platformDirRead(listing))) || !((name = platformDirEntryGetName(entry, &nameLen))) || !nameLen)
 		return NULL;
 
 	if (name[0] == '.')
 		goto fileSiteReadDirectoryListing_skip;
 
-	if (!(siteEntry = malloc(sizeof(SiteFileMeta))))
+	if (!((siteEntry = malloc(sizeof(SiteFileMeta)))))
 		return NULL;
 
-	if (!(siteEntry->name = malloc(nameLen + 1))) {
+	if (!((siteEntry->name = malloc(nameLen + 1)))) {
 		free(siteEntry);
 		return NULL;
 	}
@@ -276,22 +276,22 @@ void fileSiteSchemeFileClose(FileSite *self) {
 	memset(&self->meta, 0, sizeof(SiteFileMeta));
 }
 
-int fileSiteSchemeFileAtEnd(FileSite *self) {
+int fileSiteSchemeFileAtEnd(const FileSite *self) {
 	return platformFileAtEnd(self->file);
 }
 
-SOCK_BUF_TYPE fileSiteSchemeFileRead(FileSite *self, char *buffer, SOCK_BUF_TYPE size) {
+SOCK_BUF_TYPE fileSiteSchemeFileRead(const FileSite *self, char *buffer, const SOCK_BUF_TYPE size) {
 	return platformFileRead(buffer, 1, size, self->file);
 }
 
-SiteFileMeta *fileSiteSchemeStatOpenMeta(FileSite *self, const char *path) {
+SiteFileMeta *fileSiteSchemeStatOpenMeta(const FileSite *self, const char *path) {
 	char *fullPath;
 	SiteFileMeta *meta;
 
-	if (!(fullPath = ResolveToSystemPath(self->fullUri, (char *) path)))
+	if (!((fullPath = ResolveToSystemPath(self->fullUri, (char *) path))))
 		return NULL;
 
-	if (!(meta = calloc(1, sizeof(SiteFileMeta)))) {
+	if (!((meta = calloc(1, sizeof(SiteFileMeta))))) {
 		free(fullPath);
 
 		return NULL;
@@ -303,8 +303,9 @@ SiteFileMeta *fileSiteSchemeStatOpenMeta(FileSite *self, const char *path) {
 	return meta;
 }
 
-const char *fileSiteSchemeFileOpenRead(FileSite *self, const char *path, PlatformFileOffset start, PlatformFileOffset end) {
+const char *fileSiteSchemeFileOpenRead(FileSite *self, const char *path, const PlatformFileOffset start, const PlatformFileOffset end) {
 	const char *e = FileOpen(self, path, "rb");
+	(void)end;
 
 	if (!e && start != -1)
 		platformFileSeek(self->file, start, SEEK_SET);
@@ -312,10 +313,11 @@ const char *fileSiteSchemeFileOpenRead(FileSite *self, const char *path, Platfor
 	return e;
 }
 
-const char *fileSiteSchemeFileOpenAppend(FileSite *self, const char *path, PlatformFileOffset start, PlatformFileOffset end) {
+const char *fileSiteSchemeFileOpenAppend(FileSite *self, const char *path, const PlatformFileOffset start, const PlatformFileOffset end) {
 	const char *e;
+	(void)end;
 
-	if (!(e = FileOpen(self, path, "ab")))
+	if (!((e = FileOpen(self, path, "ab"))))
 		if (platformFileSeek(self->file, start, SEEK_SET))
 			e = strerror(errno);
 
@@ -326,6 +328,6 @@ const char *fileSiteSchemeFileOpenWrite(FileSite *self, const char *path) {
 	return FileOpen(self, path, "wb");
 }
 
-SOCK_BUF_TYPE fileSiteSchemeFileWrite(FileSite *self, char *buffer, SOCK_BUF_TYPE size) {
+SOCK_BUF_TYPE fileSiteSchemeFileWrite(const FileSite *self, char *buffer, const SOCK_BUF_TYPE size) {
 	return platformFileWrite(buffer, 1, size, self->file);
 }

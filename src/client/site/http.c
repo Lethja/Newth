@@ -48,10 +48,15 @@ static inline int HttpResponseToSystemError(const char *response) {
 							return EPERM;
 						case '4':
 							return ENOENT;
+						default:
+							return EINVAL;
 					}
+				default:
+					return EINVAL;
 			}
+		default:
+			return EINVAL;
 	}
-	return -1;
 }
 
 /**
@@ -63,7 +68,7 @@ static inline char HttpResponseIsDir(const char *header) {
 	char *ptr;
 	ioHttpResponseHeaderFind(header, "Content-Disposition", &ptr);
 	if (ptr) {
-		char *p = platformStringFindNeedle(ptr, "attachment");
+		const char *p = platformStringFindNeedle(ptr, "attachment");
 		free(ptr);
 		if (p)
 			return 0;
@@ -72,7 +77,7 @@ static inline char HttpResponseIsDir(const char *header) {
 	ioHttpResponseHeaderFind(header, "Content-Type", &ptr);
 
 	if (ptr) {
-		char *p = platformStringFindNeedle(ptr, "text/html");
+		const char *p = platformStringFindNeedle(ptr, "text/html");
 		free(ptr);
 		if (p)
 			return 1;
@@ -88,15 +93,15 @@ static inline char HttpResponseIsDir(const char *header) {
  * @return Non-zero if link is a direct subdirectory of path, otherwise zero
  */
 static inline char LinkPathIsDirectSub(const UriDetails *path, const char *link) {
-	char *p = strstr(link, "://");
+	const char *p = strstr(link, "://");
 
 	if (p) {
 		UriDetails linkUri = uriDetailsNewFrom(link);
-		if ((linkUri.scheme && path->scheme && !strcmp(linkUri.scheme, path->scheme)) &&
-		    (linkUri.host && path->host && !strcmp(linkUri.host, path->host)) &&
+		if (linkUri.scheme && path->scheme && !strcmp(linkUri.scheme, path->scheme) &&
+		    linkUri.host && path->host && !strcmp(linkUri.host, path->host) &&
 		    uriDetailsGetPort(&linkUri) == uriDetailsGetPort(path)) { /* Is the same site */
 			if (strstr(linkUri.path, path->path) == linkUri.path) {
-				char c = strchr(&linkUri.path[strlen(path->path) + 1], '/') ? 0 : 1; /* 0 if multiple levels down */
+				const char c = strchr(&linkUri.path[strlen(path->path) + 1], '/') ? 0 : 1; /* 0 if multiple levels down */
 				uriDetailsFree(&linkUri);
 				return c;
 			}
@@ -104,18 +109,19 @@ static inline char LinkPathIsDirectSub(const UriDetails *path, const char *link)
 
 		uriDetailsFree(&linkUri);
 		return 0;
-	} else if (link[0] == '.') /* No hidden or parent directories allowed */
+	}
+	if (link[0] == '.') /* No hidden or parent directories allowed */
 		return 0;
-	else if (link[0] == '/') {
+	if (link[0] == '/') {
 		if (strstr(link, path->path) == link) {
-			size_t pathLen = strlen(path->path), linkLen = strlen(link);
+			const size_t pathLen = strlen(path->path), linkLen = strlen(link);
 			char *last;
 
 			if (linkLen <= pathLen || (pathLen + 1 == linkLen && link[pathLen] == '/')) /* The same directory */
 				return 0;
 
 			/* Check if link is multiple levels down but allow trailing '/' on a single level down */
-			if ((last = strchr(&link[pathLen + 1], '/')) && last != &link[strlen(link) - 1])
+			if (((last = strchr(&link[pathLen + 1], '/'))) && last != &link[strlen(link) - 1])
 				return 0;
 
 			return 1;
@@ -129,6 +135,7 @@ static inline char LinkPathIsDirectSub(const UriDetails *path, const char *link)
 
 /**
  * Create a new directory listing
+ * @param site The current site to create a directory listing of
  * @param uriPath The full uri path this directory listing is representing
  * @return New directory listing on success, otherwise NULL
  */
@@ -149,10 +156,10 @@ static HttpSiteDirectoryListing *DirectoryListingCreate(const HttpSite *site, co
 }
 
 /**
- * Add new DirectoryEntry to the the directory listing
+ * Add new DirectoryEntry to the directory listing
  * @param self The directory listing to add to
  * @param name The name of the directory listing
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  */
 static char *DirectoryListingAdd(HttpSiteDirectoryListing *self, const char *name) {
 	char *n = malloc(strlen(name) + 1);
@@ -161,7 +168,7 @@ static char *DirectoryListingAdd(HttpSiteDirectoryListing *self, const char *nam
 
 	strcpy(n, name);
 	if (!self->entry) {
-		if (!(self->entry = malloc(sizeof(SiteFileMeta)))) {
+		if (!((self->entry = malloc(sizeof(SiteFileMeta))))) {
 			free(n);
 			return strerror(errno);
 		}
@@ -188,7 +195,7 @@ static void DirectoryListingSetReloadDate(HttpSiteDirectoryListing *self) {
 }
 
 /**
- * Free all allocations inside of a Http Sites directory listing
+ * Free all allocations inside an Http Sites directory listing
  * @param self The directory listing to free all elements inside of
  * @remark If the directory listing is allocated on the heap then always run this function before freeing the directory listing itself
  */
@@ -242,7 +249,7 @@ static inline char *LinkPathConvertToRelativeSubdirectory(const char *link) {
 }
 
 /**
- * Fast forward socket stream to the next instance of element or the end of stream
+ * Fast-forward socket stream to the next instance of element or the end of stream
  * @param self HttpSite to forward the socket of
  * @param element Element to find
  * @remark Use with care, TCP sockets cannot be rewound, everything before the element will be lost
@@ -250,7 +257,7 @@ static inline char *LinkPathConvertToRelativeSubdirectory(const char *link) {
  */
 static inline SOCK_BUF_TYPE FastForwardToElement(HttpSite *self, const char *element) {
 	SOCK_BUF_TYPE totalBytes = 0;
-	size_t s = strlen(element);
+	const size_t s = strlen(element);
 	char *e = malloc(s + 3);
 
 	if (!e)
@@ -270,7 +277,7 @@ static inline SOCK_BUF_TYPE FastForwardToElement(HttpSite *self, const char *ele
  * Make sure the end of this XML element is in the buffer before continuing
  * @param self HttpSite to find the end element tag in
  * @param element The element to find the end tag of
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  */
 #pragma clang diagnostic push
 #pragma ide diagnostic ignored "ConstantParameter"
@@ -278,9 +285,9 @@ static inline const char *BufferToEndElement(HttpSite *self, const char *element
 #pragma clang diagnostic pop
 	const char *r;
 	char *e;
-	size_t s = strlen(element);
+	const size_t s = strlen(element);
 
-	if (!(e = malloc(s + 4)))
+	if (!((e = malloc(s + 4))))
 		return strerror(errno);
 
 	e[0] = '<', e[1] = '/', memcpy(&e[2], element, s), e[s + 2] = '>', e[s + 3] = '\0';
@@ -291,7 +298,7 @@ static inline const char *BufferToEndElement(HttpSite *self, const char *element
 }
 
 /**
- * Fast forward socket stream to after the next instance of element or the end of stream
+ * Fast-forward socket stream to after the next instance of element or the end of stream
  * @param self HttpSite to forward the socket of
  * @param element Element to find and jump over
  * @remark Use with care, TCP sockets cannot be rewound, everything before the element will be lost
@@ -305,7 +312,7 @@ static inline SOCK_BUF_TYPE FastForwardOverElement(HttpSite *self, const char *e
 	recvBufferFetch(&self->socket, buf, 0, 2047);
 
 	if ((found = XmlExtractElement(buf, element))) {
-		size_t len = strlen(found);
+		const size_t len = strlen(found);
 		free(found), recvBufferDitch(&self->socket, (PlatformFileOffset) len);
 		r += len;
 	}
@@ -315,8 +322,8 @@ static inline SOCK_BUF_TYPE FastForwardOverElement(HttpSite *self, const char *e
 
 /**
  * Extract the links from an 'a' element containing a 'href' attribute
- * @param socket A network socket positioned at the beginning of the html body
- * @param length The length of the html body if known
+ * @param self The current site to get the next link from
+ * @param written The length of the HTML body if known
  * @return The value of the next <a href> in the scope if there is one, otherwise NULL
  * @remark Returned string should be freed before leaving scope
  */
@@ -327,8 +334,8 @@ static inline char *HtmlExtractNextLink(HttpSite *self, size_t *written) {
 	if (BufferToEndElement(self, element))
 		return NULL;
 
-	if (!recvBufferFetch(&self->socket, buf, 0, 2048) && (e = XmlFindElement(buf, "a")) &&
-	    (a = XmlFindAttribute(e, "href"))) {
+	if (!recvBufferFetch(&self->socket, buf, 0, 2048) && ((e = XmlFindElement(buf, "a"))) &&
+	    ((a = XmlFindAttribute(e, "href")))) {
 		if ((v = XmlExtractAttributeValue(a))) {
 			*written += FastForwardOverElement(self, "a");
 			return v;
@@ -342,7 +349,7 @@ static inline char *HtmlExtractNextLink(HttpSite *self, size_t *written) {
  * Get the content length header if applicable
  * @param header The header to search for content length of
  * @param headerResponse The response metadata to update with the parsed content length
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  */
 static inline const char *HttpGetContentLength(const char *header, HttpResponseHeader *headerResponse) {
 	const char *e;
@@ -403,7 +410,7 @@ static inline char HttpContentRangeOffset(const char **cursor, PlatformFileOffse
 		return 0;
 
 	do {
-		int digit = **cursor - '0';
+		const int digit = **cursor - '0';
 		if (value > (max - digit) / 10)
 			return 0;
 
@@ -419,7 +426,7 @@ static inline char HttpContentRangeOffset(const char **cursor, PlatformFileOffse
  * Validate that a response describes the full byte range requested from offset zero
  * @param header The response headers
  * @param headerResponse The parsed response metadata
- * @return NULL for a valid full-range response, user friendly error otherwise
+ * @return NULL for a valid full-range response, user-friendly error otherwise
  */
 static inline const char *HttpValidateFullContentRange(const char *header, HttpResponseHeader *headerResponse) {
 	const char *e, *cursor;
@@ -496,9 +503,7 @@ static inline const char *HeadersPopulate(const char *header, HttpResponseHeader
 			return "Unsupported HTTP transfer encoding";
 		}
 		free(v);
-	} else if (e != ErrHeaderNotFound)
-		return e;
-	else if ((e = HttpGetContentLength(header, headerResponse)))
+	} else if (e != ErrHeaderNotFound || ((e = HttpGetContentLength(header, headerResponse))))
 		return e;
 
 	e = ioHttpResponseHeaderFind(header, "Last-Modified", &v);
@@ -533,7 +538,9 @@ static inline const char *HeadersPopulate(const char *header, HttpResponseHeader
 					++p;
 
 				if (*p == '"') {
-					char c = *p, *t = &p[1];
+					const char c = *p;
+					char *t = &p[1];
+
 					while (*t != '\0') {
 						if (*t == c) {
 							if (t[1] == c) {
@@ -549,7 +556,7 @@ static inline const char *HeadersPopulate(const char *header, HttpResponseHeader
 
 				len = strlen(&p[1]);
 
-				if (len && (headerResponse->fileName = malloc(len + 1)))
+				if (len && ((headerResponse->fileName = malloc(len + 1))))
 					strcpy(headerResponse->fileName, &p[1]);
 			}
 		}
@@ -566,7 +573,7 @@ static inline const char *HeadersPopulate(const char *header, HttpResponseHeader
  * @param headerResponse The header to compute from
  * @param mode The mode this header is responding to
  */
-static inline void HeadersCompute(HttpSite *self, HttpResponseHeader *headerResponse, const char *mode) {
+static inline void HeadersCompute(HttpSite *self, const HttpResponseHeader *headerResponse, const char *mode) {
 	if (toupper(mode[0]) == 'G' && toupper(mode[1]) == 'E' && toupper(mode[2]) == 'T') {
 		if (headerResponse->protocol & HTTP_CHUCKED_MODE)
 			recvBufferSetLengthChunk(&self->socket);
@@ -589,7 +596,7 @@ static inline void HeadersCompute(HttpSite *self, HttpResponseHeader *headerResp
  * @param headerResponse The header to free the internals of
  * @remark If the header was allocated on the heap it will still need to be freed
  */
-static inline void HeadersFree(HttpResponseHeader *headerResponse) {
+static inline void HeadersFree(const HttpResponseHeader *headerResponse) {
 	if (headerResponse->modifiedDate)
 		free(headerResponse->modifiedDate);
 
@@ -599,17 +606,18 @@ static inline void HeadersFree(HttpResponseHeader *headerResponse) {
 
 /**
  * Generate a host request header
+ * @param self
  * @param details The hostname to generate for
  * @return A host request header to use on success, otherwise NULL
  */
-static inline const char *GenerateHostHeader(char **self, UriDetails *details) {
+static inline const char *GenerateHostHeader(char **self, const UriDetails *details) {
 	size_t len = 8; /* Host: \r\n */
 	char *tmp;
 	if (!details->host)
 		return "No host information";
 
 	len += strlen(details->host);
-	if (!(tmp = malloc(len + 1)))
+	if (!((tmp = malloc(len + 1))))
 		return strerror(errno);
 
 	sprintf(tmp, "Host: %s" HTTP_EOL, details->host);
@@ -617,9 +625,9 @@ static inline const char *GenerateHostHeader(char **self, UriDetails *details) {
 }
 
 /**
- * Generate a HTTP keep alive request header
+ * Generate a keep alive request header
  * @param self The header string to concatenate onto the end of
- * @return NULL on success, user friendly error message otherwise
+ * @return NULL on success, user-friendly error message otherwise
  */
 static inline const char *GenerateConnectionHeader(char **self) {
 	const char *h = "Connection: Keep-Alive" HTTP_EOL;
@@ -635,13 +643,13 @@ int httpSiteSchemeWorkingDirectorySet(HttpSite *self, const char *path) {
 	if (!details.path)
 		details.path = malloc(2), details.path[0] = '/', details.path[1] = '\0';
 
-	if (!(newPath = uriPathAbsoluteAppend(details.path, path))) {
+	if (!((newPath = uriPathAbsoluteAppend(details.path, path)))) {
 		uriDetailsFree(&details);
 		errno = EFAULT;
 		return -1;
 	}
 
-	if (!(send = ioHttpRequestGenerateHead(newPath, NULL))) {
+	if (!((send = ioHttpRequestGenerateHead(newPath, NULL)))) {
 		uriDetailsFree(&details), free(newPath);
 		return -1;
 	}
@@ -682,7 +690,7 @@ int httpSiteSchemeWorkingDirectorySet(HttpSite *self, const char *path) {
 
 	details.path = newPath;
 
-	if (!(newUri = uriDetailsCreateString(&details))) {
+	if (!((newUri = uriDetailsCreateString(&details)))) {
 		uriDetailsFree(&details);
 		return -1;
 	}
@@ -704,7 +712,7 @@ void httpSiteSchemeFree(HttpSite *self) {
 	recvBufferClear(&self->socket);
 }
 
-char *httpSiteSchemeWorkingDirectoryGet(HttpSite *self) {
+char *httpSiteSchemeWorkingDirectoryGet(const HttpSite *self) {
 	return self->fullUri;
 }
 
@@ -721,10 +729,10 @@ const char *httpSiteSchemeNew(HttpSite *self, const char *path) {
 
 	details = uriDetailsNewFrom(path);
 
-	if (!details.path && (details.path = malloc(2)))
+	if (!details.path && ((details.path = malloc(2))))
 		details.path[0] = '/', details.path[1] = '\0';
 
-	if ((err = recvBufferNewFromUriDetails(&self->socket, (void *) &details, 0)))
+	if ((err = recvBufferNewFromUriDetails(&self->socket, &details, 0)))
 		goto httpSiteSchemeNew_abort;
 
 	header = NULL, GenerateHostHeader(&header, &details), GenerateConnectionHeader(&header);
@@ -747,11 +755,11 @@ const char *httpSiteSchemeNew(HttpSite *self, const char *path) {
 
 	free(send);
 
-	if ((err = ioHttpResponseHeaderRead(&self->socket, &header)) ||
-	    (err = ioHttpResponseHeaderEssential(header, &scheme, &response)))
+	if (((err = ioHttpResponseHeaderRead(&self->socket, &header))) ||
+	    ((err = ioHttpResponseHeaderEssential(header, &scheme, &response))))
 		goto httpSiteSchemeNew_closeSocketAndAbort;
 
-	if (!(HttpResponseOk(response))) {
+	if (!HttpResponseOk(response)) {
 		err = ErrServerReplyNotAcceptable;
 		goto httpSiteSchemeNew_closeSocketAndAbort;
 	}
@@ -789,9 +797,9 @@ void httpSiteSchemeDirectoryListingClose(void *listing) {
 	DirectoryListingClear(listing), free(listing);
 }
 
-const char *httpSiteSchemeDirectoryListingEntryStat(void *listing, void *entry, SiteFileMeta *meta) {
-	HttpSiteDirectoryListing *l = listing;
-	SiteFileMeta *e = entry;
+const char *httpSiteSchemeDirectoryListingEntryStat(const void *listing, const void *entry, SiteFileMeta *meta) {
+	const HttpSiteDirectoryListing *l = listing;
+	const SiteFileMeta *e = entry;
 
 	char *entryPath, *request, *response, *scheme, *status;
 	const char *err;
@@ -804,24 +812,24 @@ const char *httpSiteSchemeDirectoryListingEntryStat(void *listing, void *entry, 
 		return ErrUriWasNotUnderstood;
 	}
 
-	if (!(entryPath = malloc(strlen(details.path) + strlen(e->name) + 2))) {
+	if (!((entryPath = malloc(strlen(details.path) + strlen(e->name) + 2)))) {
 		uriDetailsFree(&details);
 		return strerror(errno);
 	}
 
 	uriPathCombine(entryPath, details.path, e->name), uriDetailsFree(&details);
-	if (!(request = ioHttpRequestGenerateHead(entryPath, NULL))) {
+	if (!((request = ioHttpRequestGenerateHead(entryPath, NULL)))) {
 		free(entryPath);
 		return strerror(errno);
 	}
 
-	if ((recvBufferSend((RecvBuffer *) &l->site->socket, request, strlen(request), 0))) {
+	if (recvBufferSend((RecvBuffer *) &l->site->socket, request, strlen(request), 0)) {
 		free(request), free(entryPath);
 		return strerror(platformSocketGetLastError());
 	}
 
 	free(request);
-	if ((ioHttpResponseHeaderRead((RecvBuffer *) &l->site->socket, &response))) {
+	if (ioHttpResponseHeaderRead((RecvBuffer *) &l->site->socket, &response)) {
 		free(entryPath);
 		return strerror(platformSocketGetLastError());
 	}
@@ -838,7 +846,7 @@ const char *httpSiteSchemeDirectoryListingEntryStat(void *listing, void *entry, 
 	}
 	free(response), free(scheme);
 
-	/* Assuming a HTTP path without a Content-Disposition filename isn't intended to be a downloadable file */
+	/* Assuming HTTP path without a Content-Disposition filename isn't intended to be a downloadable file */
 	meta->type = header.fileName ? SITE_FILE_TYPE_FILE : SITE_FILE_TYPE_DIRECTORY;
 	meta->length = header.length;
 	meta->path = entryPath;
@@ -858,10 +866,9 @@ const char *httpSiteSchemeDirectoryListingEntryStat(void *listing, void *entry, 
 	return NULL;
 }
 
-void *httpSiteSchemeDirectoryListingOpen(HttpSite *self, char *path) {
+void *httpSiteSchemeDirectoryListingOpen(HttpSite *self, const char *path) {
 	size_t write = 0;
 	char *absPath, *header = NULL, *request, *response, *scheme, *file;
-	const char *err;
 	UriDetails details;
 	HttpResponseHeader headerResponse = {0};
 	HttpSiteDirectoryListing *directoryListing;
@@ -872,13 +879,13 @@ void *httpSiteSchemeDirectoryListingOpen(HttpSite *self, char *path) {
 	details = uriDetailsNewFrom(self->fullUri);
 	scheme = request = response = NULL;
 
-	if (!details.path || !(absPath = uriPathAbsoluteAppend(details.path, path)))
+	if (!details.path || !((absPath = uriPathAbsoluteAppend(details.path, path))))
 		goto httpSiteOpenDirectoryListing_abort1;
 
-	if ((err = GenerateHostHeader(&scheme, &details)) || (err = GenerateConnectionHeader(&scheme)))
+	if (GenerateHostHeader(&scheme, &details) || GenerateConnectionHeader(&scheme))
 		goto httpSiteOpenDirectoryListing_abort3;
 
-	if (!(request = ioHttpRequestGenerateGet(absPath, scheme)))
+	if (!((request = ioHttpRequestGenerateGet(absPath, scheme))))
 		goto httpSiteOpenDirectoryListing_abort3;
 
 	free(scheme);
@@ -895,7 +902,7 @@ void *httpSiteSchemeDirectoryListingOpen(HttpSite *self, char *path) {
 	if (ioHttpResponseHeaderEssential(header, &scheme, &response) || !HttpResponseOk(response))
 		goto httpSiteOpenDirectoryListing_abort3;
 
-	if ((err = HeadersPopulate(header, &headerResponse)))
+	if (HeadersPopulate(header, &headerResponse))
 		goto httpSiteOpenDirectoryListing_abort3;
 
 	HeadersCompute(self, &headerResponse, "GET");
@@ -906,7 +913,7 @@ void *httpSiteSchemeDirectoryListingOpen(HttpSite *self, char *path) {
 	write += FastForwardToElement(self, "body");
 	write += FastForwardOverElement(self, "body");
 
-	if (!(directoryListing = DirectoryListingCreate(self, absPath))) {
+	if (!((directoryListing = DirectoryListingCreate(self, absPath)))) {
 		free(absPath), uriDetailsFree(&details);
 		return NULL;
 	}
@@ -931,7 +938,7 @@ void *httpSiteSchemeDirectoryListingOpen(HttpSite *self, char *path) {
 			char *n = LinkPathConvertToRelativeSubdirectory(file);
 			free(file);
 			if (n) {
-				size_t pLen = strlen(n);
+				const size_t pLen = strlen(n);
 				char *p;
 
 				/* Strip trailing spaces */
@@ -986,7 +993,7 @@ void *httpSiteSchemeDirectoryListingRead(void *listing) {
 
 	if (l->idx < l->len) {
 		if ((e = malloc(sizeof(SiteFileMeta)))) {
-			if (!(e->name = malloc(strlen(l->entry[l->idx].name) + 1))) {
+			if (!((e->name = malloc(strlen(l->entry[l->idx].name) + 1)))) {
 				free(e);
 				return NULL;
 			}
@@ -1012,7 +1019,7 @@ void httpSiteSchemeFileClose(HttpSite *self) {
 	}
 }
 
-int httpSiteSchemeFileAtEnd(HttpSite *self) {
+int httpSiteSchemeFileAtEnd(const HttpSite *self) {
 	if (!(self->socket.options & (RECV_BUFFER_DATA_LENGTH_CHUNK | RECV_BUFFER_DATA_LENGTH_KNOWN |
 	                              RECV_BUFFER_DATA_LENGTH_COMPLETE | RECV_BUFFER_DATA_LENGTH_EOF)))
 		return -1;
@@ -1026,15 +1033,15 @@ int httpSiteSchemeFileAtEnd(HttpSite *self) {
 	return 0;
 }
 
-SOCK_BUF_TYPE httpSiteSchemeFileRead(HttpSite *self, char *buffer, SOCK_BUF_TYPE size) {
+SOCK_BUF_TYPE httpSiteSchemeFileRead(HttpSite *self, char *buffer, const SOCK_BUF_TYPE size) {
 	SOCK_BUF_TYPE bufferSize;
 
 	/* Determine if the requested size buffer is feasible */
 	if (self->socket.len < (size_t) size) {
 		const char *e;
 
-		/* Try get some more */
-		if ((e = recvBufferAppend(&self->socket, size - self->socket.len)) && e != ErrRequestCompleted)
+		/* Try to get some more */
+		if (((e = recvBufferAppend(&self->socket, size - self->socket.len))) && e != ErrRequestCompleted)
 			return -1;
 
 		bufferSize = self->socket.len > (size_t) size ? size : self->socket.len;
@@ -1053,18 +1060,16 @@ SOCK_BUF_TYPE httpSiteSchemeFileRead(HttpSite *self, char *buffer, SOCK_BUF_TYPE
 
 SiteFileMeta *httpSiteSchemeStatOpenMeta(HttpSite *self, const char *path) {
 	SiteFileMeta *meta;
-	const char *err;
 	UriDetails d = uriDetailsNewFrom(self->fullUri);
 	HttpResponseHeader headerResponse = {0};
-	char *resolvedPath = NULL, *request, *response, *scheme = NULL, *header;
+	char *resolvedPath, *request, *response, *scheme = NULL, *header;
 
-	if (!(meta = calloc(1, sizeof(SiteFileMeta))))
+	if (!((meta = calloc(1, sizeof(SiteFileMeta)))))
 		return NULL;
 
 	if (d.path) {
 		resolvedPath = uriPathAbsoluteAppend(d.path, path);
-		if (!resolvedPath || (err = GenerateHostHeader(&scheme, &d)) ||
-		    (err = GenerateConnectionHeader(&scheme))) {
+		if (!resolvedPath || GenerateHostHeader(&scheme, &d) || GenerateConnectionHeader(&scheme)) {
 			free(resolvedPath), free(scheme), uriDetailsFree(&d), free(meta);
 			return NULL;
 		}
@@ -1074,7 +1079,7 @@ SiteFileMeta *httpSiteSchemeStatOpenMeta(HttpSite *self, const char *path) {
 		return NULL;
 	}
 
-	if (!(request = ioHttpRequestGenerateGet(resolvedPath, scheme))) {
+	if (!((request = ioHttpRequestGenerateGet(resolvedPath, scheme)))) {
 		free(resolvedPath), free(scheme), free(meta);
 		return NULL;
 	}
@@ -1100,7 +1105,7 @@ SiteFileMeta *httpSiteSchemeStatOpenMeta(HttpSite *self, const char *path) {
 		return NULL;
 	}
 
-	if ((err = HeadersPopulate(header, &headerResponse))) {
+	if (HeadersPopulate(header, &headerResponse)) {
 		free(header), free(scheme), free(resolvedPath), free(meta), HeadersFree(&headerResponse);
 		return NULL;
 	}
@@ -1134,12 +1139,12 @@ SiteFileMeta *httpSiteSchemeStatOpenMeta(HttpSite *self, const char *path) {
 	return meta;
 }
 
-const char *httpSiteSchemeFileOpenRead(HttpSite *self, const char *path, PlatformFileOffset start, PlatformFileOffset end) {
+const char *httpSiteSchemeFileOpenRead(HttpSite *self, const char *path, const PlatformFileOffset start, const PlatformFileOffset end) {
 	const char *e;
 	UriDetails d = uriDetailsNewFrom(self->fullUri);
 	HttpResponseHeader headerResponse = {0};
-	char *resolvedPath = NULL, *request, *response, *scheme = NULL, *header;
-	char fullRange = start == -1 && end == -1;
+	char *resolvedPath, *request, *response, *scheme = NULL, *header;
+	const PlatformFileOffset fullRange = start == -1 && end == -1;
 
 	if (d.path) {
 		resolvedPath = uriPathAbsoluteAppend(d.path, path);
@@ -1147,7 +1152,7 @@ const char *httpSiteSchemeFileOpenRead(HttpSite *self, const char *path, Platfor
 			uriDetailsFree(&d);
 			return strerror(errno);
 		}
-		if ((e = GenerateHostHeader(&scheme, &d)) || (e = GenerateConnectionHeader(&scheme))) {
+		if (((e = GenerateHostHeader(&scheme, &d))) || ((e = GenerateConnectionHeader(&scheme)))) {
 			free(resolvedPath), free(scheme), uriDetailsFree(&d);
 			return e;
 		}
@@ -1158,12 +1163,12 @@ const char *httpSiteSchemeFileOpenRead(HttpSite *self, const char *path, Platfor
 	}
 
 	/* TODO: honor explicitly requested start/end offsets. */
-	if (fullRange && (e = platformHeapStringAppend(&scheme, "Range: bytes=0-" HTTP_EOL))) {
+	if (fullRange && ((e = platformHeapStringAppend(&scheme, "Range: bytes=0-" HTTP_EOL)))) {
 		free(resolvedPath), free(scheme);
 		return e;
 	}
 
-	if (!(request = ioHttpRequestGenerateGet(resolvedPath, scheme))) {
+	if (!((request = ioHttpRequestGenerateGet(resolvedPath, scheme)))) {
 		free(resolvedPath), free(scheme);
 		return strerror(errno);
 	}
@@ -1193,12 +1198,12 @@ const char *httpSiteSchemeFileOpenRead(HttpSite *self, const char *path, Platfor
 		return ErrServerReplyNotAcceptable;
 	}
 
-	/* TCP stream is now an the beginning of the HTTP body */
+	/* TCP stream is now and at the beginning of the HTTP body */
 	if ((e = HeadersPopulate(header, &headerResponse))) {
 		free(header), free(scheme), free(resolvedPath), HeadersFree(&headerResponse);
 		return e;
 	}
-	if (fullRange && (e = HttpValidateFullContentRange(header, &headerResponse))) {
+	if (fullRange && ((e = HttpValidateFullContentRange(header, &headerResponse)))) {
 		free(header), free(scheme), free(resolvedPath), HeadersFree(&headerResponse);
 		return e;
 	}
@@ -1209,7 +1214,7 @@ const char *httpSiteSchemeFileOpenRead(HttpSite *self, const char *path, Platfor
 	if (self->file)
 		httpSiteSchemeFileClose(self);
 
-	if (!(self->file = malloc(sizeof(HttpSiteOpenFile)))) {
+	if (!((self->file = malloc(sizeof(HttpSiteOpenFile))))) {
 		free(resolvedPath), HeadersFree(&headerResponse);
 		return strerror(errno);
 	}
@@ -1245,13 +1250,17 @@ const char *httpSiteSchemeFileOpenRead(HttpSite *self, const char *path, Platfor
 
 #pragma clang diagnostic push
 #pragma ide diagnostic ignored "UnusedParameter"
-const char *httpSiteSchemeFileOpenWrite(HttpSite *self, const char *path) {
+const char *httpSiteSchemeFileOpenWrite(const HttpSite *self, const char *path) {
 	/* HTTP implementation is read only */
+	(void)self, (void)path;
+
 	return strerror(EACCES);
 }
 
-SOCK_BUF_TYPE httpSiteSchemeFileWrite(HttpSite *self, char *buffer, SOCK_BUF_TYPE size) {
+SOCK_BUF_TYPE httpSiteSchemeFileWrite(const HttpSite *self, const char *buffer, const SOCK_BUF_TYPE size) {
 	/* HTTP implementation is read only */
+	(void)self, (void)buffer, (void)size;
+
 	errno = EBADF;
 	return -1;
 }

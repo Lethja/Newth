@@ -26,9 +26,9 @@ typedef struct HttpSiteDirectoryListing {
 
 void httpSiteSchemeDirectoryListingClose(void *listing);
 
-const char *httpSiteSchemeDirectoryListingEntryStat(void *entry, void *listing, SiteFileMeta *st);
+const char *httpSiteSchemeDirectoryListingEntryStat(const void *listing, const void *entry, SiteFileMeta *meta);
 
-void *httpSiteSchemeDirectoryListingOpen(HttpSite *self, char *path);
+void *httpSiteSchemeDirectoryListingOpen(HttpSite *self, const char *path);
 
 void *httpSiteSchemeDirectoryListingRead(void *listing);
 
@@ -36,13 +36,13 @@ void httpSiteSchemeFree(HttpSite *self);
 
 const char *httpSiteSchemeNew(HttpSite *self, const char *path);
 
-char *httpSiteSchemeWorkingDirectoryGet(HttpSite *self);
+char *httpSiteSchemeWorkingDirectoryGet(const HttpSite *self);
 
 int httpSiteSchemeWorkingDirectorySet(HttpSite *self, const char *path);
 
 void httpSiteSchemeFileClose(HttpSite *self);
 
-int httpSiteSchemeFileAtEnd(HttpSite *self);
+int httpSiteSchemeFileAtEnd(const HttpSite *self);
 
 SOCK_BUF_TYPE httpSiteSchemeFileRead(HttpSite *self, char *buffer, SOCK_BUF_TYPE size);
 
@@ -50,8 +50,8 @@ SiteFileMeta *httpSiteSchemeStatOpenMeta(HttpSite *self, const char *path);
 
 const char *httpSiteSchemeFileOpenRead(HttpSite *self, const char *path, PlatformFileOffset start, PlatformFileOffset end);
 
-const char *httpSiteSchemeFileOpenWrite(HttpSite *self, const char *path);
+const char *httpSiteSchemeFileOpenWrite(const HttpSite *self, const char *path);
 
-SOCK_BUF_TYPE httpSiteSchemeFileWrite(HttpSite *self, char *buffer, SOCK_BUF_TYPE size);
+SOCK_BUF_TYPE httpSiteSchemeFileWrite(const HttpSite *self, const char *buffer, SOCK_BUF_TYPE size);
 
 #endif /* NEW_DL_HTTP_H */
