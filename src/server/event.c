@@ -1,18 +1,18 @@
 #include "event.h"
 
-void (*eventHttpRespondCallback)(eventHttpRespond *) = NULL;
+static void (*eventHttpRespondCallback)(const eventHttpRespond *) = NULL;
 
-void (*eventHttpFinishCallback)(eventHttpRespond *) = NULL;
+static void (*eventHttpFinishCallback)(const eventHttpRespond *) = NULL;
 
-void (*eventSocketAcceptCallback)(SOCKET *) = NULL;
+static void (*eventSocketAcceptCallback)(SOCKET *) = NULL;
 
-void (*eventSocketCloseCallback)(SOCKET *) = NULL;
+static void (*eventSocketCloseCallback)(SOCKET *) = NULL;
 
-void eventHttpRespondSetCallback(void (*callback)(eventHttpRespond *)) {
+void eventHttpRespondSetCallback(void (*callback)(const eventHttpRespond *)) {
 	eventHttpRespondCallback = callback;
 }
 
-void eventHttpFinishSetCallback(void (*callback)(eventHttpRespond *)) {
+void eventHttpFinishSetCallback(void (*callback)(const eventHttpRespond *)) {
 	eventHttpFinishCallback = callback;
 }
 

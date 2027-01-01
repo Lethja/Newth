@@ -1,7 +1,7 @@
 #include "../server/server.h"
 #include "../common/signal.h"
 
-static void shutdownCrash(int signal) {
+static void shutdownCrash(const int signal) {
 	SOCKET *sockets;
 	switch (signal) {
 		default: /* Close like normal unless something has gone catastrophically wrong */
@@ -18,7 +18,7 @@ static void shutdownCrash(int signal) {
 	}
 }
 
-static void shutdownProgram(int signal) {
+static void shutdownProgram(const int signal) {
 	SOCKET *sockets;
 	if (signal == SIGINT)
 		printf("\n"); /* Put next message on a different line from ^C */
@@ -72,7 +72,7 @@ static void printSocketClose(SOCKET *sock) { /* NOLINT(readability-non-const-par
 		printf("TRST:?(%d)\n", *sock);
 }
 
-static void printHttpEvent(eventHttpRespond *event) {
+static void printHttpEvent(const eventHttpRespond *event) {
 	struct sockaddr_storage sock;
 	socklen_t sockLen = sizeof(sock);
 	sa_family_t family;
@@ -108,7 +108,7 @@ static void printHttpEvent(eventHttpRespond *event) {
 		printf("%c%03d:[%s]:%u/%s\n", type, *event->response, ip, port, event->path);
 }
 
-static void printAdapterInformation(char *protocol, sa_family_t family, unsigned short port) {
+static void printAdapterInformation(char *protocol, const sa_family_t family, const unsigned short port) {
 	AdapterAddressArray *adapters = platformGetAdapterInformation(family);
 	if (adapters) {
 		size_t i, j;
@@ -128,7 +128,7 @@ static void printAdapterInformation(char *protocol, sa_family_t family, unsigned
 	}
 }
 
-static int setup(int argc, char **argv) {
+static int setup(const int argc, char **argv) {
 	sa_family_t family;
 	SOCKET *sockets;
 	char *ports, *err;
@@ -171,7 +171,7 @@ static int setup(int argc, char **argv) {
 	return 0;
 }
 
-int main(int argc, char **argv) {
+int main(const int argc, char **argv) {
 	platformConnectSignals(signalNoAction, shutdownCrash, shutdownProgram);
 
 	if (argc > 1)

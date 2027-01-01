@@ -10,9 +10,9 @@ typedef struct eventHttpRespond {
 	char *type;
 } eventHttpRespond;
 
-void eventHttpRespondSetCallback(void (*callback)(eventHttpRespond *));
+void eventHttpRespondSetCallback(void (*callback)(const eventHttpRespond *));
 
-void eventHttpFinishSetCallback(void (*callback)(eventHttpRespond *));
+void eventHttpFinishSetCallback(void (*callback)(const eventHttpRespond *));
 
 void eventSocketAcceptSetCallback(void (*callback)(SOCKET *));
 
